@@ -1,15 +1,14 @@
 'use client'
 import { useState } from 'react'
 import { authenticate } from '../actions'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { portal?: string } }) {
+  const admin = searchParams.portal === 'admin'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
   const [notice, setNotice] = useState('')
 
   async function handleLogin(e: React.FormEvent) {
@@ -22,8 +21,7 @@ export default function LoginPage() {
       if (result.error) setError(result.error)
       else if (result.confirm) setNotice('Check your email to confirm your account, then sign in.')
       else {
-        router.replace('/dashboard')
-        router.refresh()
+        window.location.replace(admin ? '/admin' : '/dashboard')
       }
     } catch {
       setError('Could not reach the site. Check your connection and retry.')
@@ -35,8 +33,12 @@ export default function LoginPage() {
   return (
       <div className="w-full max-w-md">
         <div className="mb-8">
-          <h1 className="text-4xl font-semibold tracking-tighter">Welcome back</h1>
-          <p className="text-muted-foreground mt-1">Sign in to your account</p>
+          <nav className="grid grid-cols-2 p-1 bg-background rounded-xl text-sm text-center font-semibold mb-8">
+            <Link href="/login" aria-current={!admin ? 'page' : undefined} className="p-3 rounded-lg aria-[current=page]:bg-white aria-[current=page]:shadow-sm">Client portal</Link>
+            <Link href="/login?portal=admin" aria-current={admin ? 'page' : undefined} className="p-3 rounded-lg aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white">Admin console</Link>
+          </nav>
+          <h1 className="text-4xl font-semibold tracking-tighter">{admin ? 'Admin sign in' : 'Client sign in'}</h1>
+          <p className="text-muted-foreground mt-1">{admin ? 'Staff access only. Manage quotes and production.' : 'Request quotes and track your prints.'}</p>
         </div>
         <div className="bg-card">
           <form onSubmit={handleLogin} className="space-y-4">
@@ -76,10 +78,10 @@ export default function LoginPage() {
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
-          <p className="text-center text-sm text-muted-foreground mt-6">
+          {!admin && <p className="text-center text-sm text-muted-foreground mt-6">
             Don&apos;t have an account?{' '}
             <Link href="/register" className="text-primary hover:underline">Create one</Link>
-          </p>
+          </p>}
         </div>
       </div>
   )

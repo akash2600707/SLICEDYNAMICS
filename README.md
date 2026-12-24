@@ -18,13 +18,26 @@
 | 3D Preview | Three.js |
 | Deployment | Vercel |
 
-## Order Lifecycle
+## Client and admin access
 
-```
-Upload File → Instant Estimate → Admin Review → Quote Confirmed → Customer Pays → Production → Delivered
+- Clients sign in at `/login`. The client portal at `/dashboard` lists their requests and confirmed quotes. Saved briefs are local to the browser and shared across accounts on that device.
+- Staff sign in at `/login?portal=admin`. The console at `/admin` lists all requests. Only Supabase Auth **app_metadata.role** set to **ADMIN** grants access. Selecting a login tab, editing user metadata or changing the Prisma profile role cannot grant access.
+- For first-time setup, verify the staff member's identity and copy their UUID from Supabase Authentication → Users. In the matching project's SQL editor, replace the placeholder below with that UUID and run the statement. Have the staff member sign in again.
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"ADMIN"}'::jsonb
+where id = '<verified-staff-uuid>'::uuid
+returning id, email;
 ```
 
-> **Note:** The "Admin Review" step will be replaced by ML in Month 2.
+Keep database access to the Prisma tables server-side. In Supabase, restrict direct Data API access to these tables using grants or row level security.
+
+### Quote workflow
+
+Clients inspect the model locally at `/new-order` and explicitly send the specifications. Files stay on the device. Staff can email the client for a model or use a sharing link supplied in the notes. Requests with unknown volume skip the automatic estimate.
+
+Staff publish the final INR total to the client portal, then record payment only after verifying it offline. Printing, quality checks, shipment and delivery follow in order. This workflow does not process payments or send automated email.
 
 ## Getting Started
 

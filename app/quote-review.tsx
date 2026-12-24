@@ -30,7 +30,7 @@ export default function QuoteReview({file, material, finish, quantity, infill, c
     <section className="bg-primary/5 rounded-xl border border-primary/30 p-5 space-y-3" aria-live="polite">
       <h3 className="font-semibold text-primary">{estimate ? 'Print brief' : 'Quote required'}</h3>
       <p className="text-sm break-words">{quantity} × {material} · {finish.toLowerCase()} finish · {material === 'RESIN' ? 100 : infill}% infill</p>
-      <p className="text-sm text-muted-foreground">{estimate ? 'Includes ₹50 setup. Supports and shipping may change the final price.' : 'We need to check the model before pricing.'} Save these details and share them with your model for a quote. Nothing has been submitted.</p>
+      <p className="text-sm text-muted-foreground">{estimate ? 'Includes ₹50 setup. Supports and shipping may change the final price.' : 'We need to check the model before pricing.'} Saving a copy does not submit a request.</p>
       <BriefActions file={file} text={summary}/>
     </section>
   )

@@ -1,3 +1,4 @@
+import { isAdmin } from '@/lib/portal'
 import { authConfig } from '@/lib/supabase/config'
 import { createServerClient, type SetAllCookies } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
@@ -42,16 +43,16 @@ export async function middleware(request: NextRequest) {
   }
 
   // Protected admin routes
-  if (pathname.startsWith('/admin')) {
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      return NextResponse.redirect(new URL('/login?portal=admin', request.url))
     }
     // Role check happens in the page itself via server component
   }
 
   // Redirect logged-in users away from auth pages
   if ((pathname === '/login' || pathname === '/register') && user) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+    return NextResponse.redirect(new URL(isAdmin(user) || request.nextUrl.searchParams.get('portal') === 'admin' ? '/admin' : '/dashboard', request.url))
   }
 
   return supabaseResponse

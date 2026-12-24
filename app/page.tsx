@@ -37,7 +37,7 @@ const faqs = [
   ['What files can I use?', 'Upload one STL, OBJ, STEP or STP file up to 100 MB. Simplify very detailed models to 500,000 triangles or fewer. For assemblies, export each printable part separately.'],
   ['How is my estimate calculated?', 'The estimate includes a ₹50 setup fee plus a volume-based material charge adjusted for infill, finish and quantity. We approximate the outer walls as 20% of solid volume. Resin is priced as solid. Supports, finishing labour and shipping can affect the final quote.'],
   ['What if I don’t know the volume?', 'Choose Review without volume. You can configure your print and save the specifications without a price. If you have a CAD measurement, enter the solid volume in cm³ instead.'],
-  ['Does uploading my model place an order?', 'No. The studio runs locally in your browser. It does not send your model or place an order. Download the print details and keep them with your model for a quote.'],
+  ['Does uploading my model place an order?', 'No. The studio runs locally in your browser. It does not send your model or place an order. Sign in to the client portal to send a quote request. The team will contact you for the model.'],
 ]
 
 export default function LandingPage() {
@@ -66,7 +66,7 @@ export default function LandingPage() {
             {links.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
           </nav>
           <div className={s.account}>
-            <Link href="/login">Sign in</Link>
+            <Link href="/login">Client login</Link>
             <a href="#pricing" className={s.dark}>Get a quote <ArrowUpRight size={17}/></a>
             <button className={s.menu} aria-label="Toggle navigation" aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>
               {open ? <X/> : <Menu/>}
@@ -184,7 +184,7 @@ export default function LandingPage() {
         <div>{faqs.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}</div>
       </section>
       <footer className={s.footer}>
-        <div className={s.wrap}><Brand/><Link href="/dashboard">My dashboard ↗</Link><a href="#top">Back to top ↑</a></div>
+        <div className={s.wrap}><Brand/><Link href="/dashboard">Client portal ↗</Link><Link href="/admin">Admin console ↗</Link><a href="#top">Back to top ↑</a></div>
       </footer>
     </main>
   )

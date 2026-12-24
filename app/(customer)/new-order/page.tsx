@@ -27,6 +27,28 @@ const COLORS = ['#ff5512', '#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e'
 
 export default function NewOrderPage() {
   const [selection, setSelection] = useState<SelectedModel | null>(null)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  async function submit() {
+    if (!selection || sending) return
+    setSending(true)
+    setError('')
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: selection.name, volumeCm3: volume, material, finish, color, infill, quantity, notes }),
+      })
+      const data = await response.json()
+      if (response.ok) {
+        window.location.assign('/dashboard?sent=' + encodeURIComponent(data.orderNumber))
+        return
+      }
+      setError(data.error)
+    } catch {
+      setError('Connection interrupted. Check your dashboard before retrying.')
+    }
+    setSending(false)
+  }
   const volume = selection?.volume ?? null
   const [material, setMaterial] = useState<Material>('PLA')
   const [finish, setFinish] = useState<Finish>('STANDARD')
@@ -42,7 +64,7 @@ export default function NewOrderPage() {
       <nav className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
-            ← Dashboard
+            ← Client portal
           </Link>
           <Brand/>
         </div>
@@ -51,7 +73,7 @@ export default function NewOrderPage() {
       <div className="max-w-3xl mx-auto px-6 py-10">
         <div className="mb-10">
           <h1 className="text-3xl font-bold">Configure a print</h1>
-          <p className="text-muted-foreground mt-1">Upload your 3D file and configure your print</p>
+          <p className="text-muted-foreground mt-1">Inspect your model locally and send specifications for a quote.</p>
         </div>
 
         {/* Step Indicator */}
@@ -162,8 +184,8 @@ export default function NewOrderPage() {
             <div>
               <label className="text-sm font-semibold mb-3 block">Additional Notes <span className="text-muted-foreground font-normal">(optional)</span></label>
               <textarea
-                value={notes} onChange={e => setNotes(e.target.value)}
-                placeholder="Tolerance requirements, special instructions, reference images..."
+                maxLength={4000} value={notes} onChange={e => setNotes(e.target.value)}
+                placeholder="Tolerance requirements, special instructions, optional model sharing link..."
                 rows={3}
                 className="w-full bg-background border border-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary transition-colors resize-none"
               />
@@ -184,6 +206,8 @@ export default function NewOrderPage() {
                 { label: 'File', value: selection.name },
                 { label: 'Volume', value: volume === null ? 'Unknown' : Number(volume.toPrecision(6)) + ' cm³' },
                 { label: 'Material', value: material },
+                { label: 'Colour', value: color },
+                { label: 'Notes', value: notes || 'None' },
                 { label: 'Finish', value: finish },
                 { label: 'Infill', value: `${material === 'RESIN' ? 100 : infill}%` },
                 { label: 'Quantity', value: quantity },
@@ -201,8 +225,13 @@ export default function NewOrderPage() {
             </div>}
             <QuoteReview file={selection.name} {...{ material, finish, infill, quantity, color, notes, estimate, volume }}/>
 
+            <p className="text-sm">Send your file name, print settings, notes and account email to the print team. Your model stays on this device. The team can contact you for the file. No payment is taken.</p>
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            <button disabled={sending} onClick={submit} className="w-full bg-primary text-white font-semibold rounded-xl p-4 disabled:opacity-60">
+              {sending ? 'Sending…' : 'Send quote request →'}
+            </button>
             <div className="flex gap-3">
-              <button onClick={() => setStep(2)} className="flex-1 border border-border py-3 rounded-xl font-semibold text-sm hover:border-primary/50 transition-colors">
+              <button disabled={sending} onClick={() => setStep(2)} className="flex-1 border border-border py-3 rounded-xl font-semibold text-sm hover:border-primary/50 transition-colors">
                 ← Edit
               </button>
               <Link className="flex-1 text-center py-3 text-primary" href="/dashboard">Dashboard</Link>
