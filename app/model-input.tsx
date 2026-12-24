@@ -57,6 +57,8 @@ export default function ModelInput({ onChange }: { onChange: (volume: number | n
       </label>
       {message && <p role="status">{message}</p>}
       {model && <>
+        {model.notice && <p role="status" className="text-muted-foreground">{model.notice}</p>}
+        {!model.volume && <p>For a manual estimate, copy the solid volume from CAD properties. Divide mm³ by 1,000 to get cm³. Leave blank if unknown.</p>}
         {model.dimensions ? <>
           <label>File units
             <select className="bg-card border p-2 ml-3 rounded" value={scale} onChange={e => {reset(); setScale(Number(e.target.value))}}>
@@ -70,7 +72,7 @@ export default function ModelInput({ onChange }: { onChange: (volume: number | n
         <label className="flex gap-2 items-center">
           <input type="checkbox" checked={confirmed} disabled={!Number.isFinite(volume) || volume <= 0 || volume > 1000000}
             onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? volume : null)}}/>
-          I confirm the model size and solid volume
+          {model.volume ? 'I confirm the model size and solid volume' : 'I verified this solid volume in CAD'}
         </label>
         {volume > 1000000 && <p>Check units. Models above 1 m³ need a manual quote.</p>}
       </>}

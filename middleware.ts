@@ -1,3 +1,4 @@
+import { authConfig } from '@/lib/supabase/config'
 import { createServerClient, type SetAllCookies } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -8,11 +9,11 @@ export async function middleware(request: NextRequest) {
       return NextResponse.next()
     }
   }
+  const { url, key } = authConfig()
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/auth\/v1\/?$/, '') || '',
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '',
+    url, key,
     {
       cookies: {
         getAll() { return request.cookies.getAll() },

@@ -1,12 +1,14 @@
+import { authConfig } from '@/lib/supabase/config'
 import { createServerClient, type SetAllCookies } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
-export function createClient() {
+export function createClient(request?: typeof fetch) {
+  const { url, key } = authConfig()
   const cookieStore = cookies()
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/auth\/v1\/?$/, '') || '',
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || '',
+    url, key,
     {
+      global: request ? { fetch: request } : undefined,
       cookies: {
         getAll() {
           return cookieStore.getAll()

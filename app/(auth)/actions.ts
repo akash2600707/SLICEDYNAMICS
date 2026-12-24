@@ -1,6 +1,8 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { AuthConfigError } from '@/lib/supabase/config'
+import { authFailure, transportCode } from '@/lib/supabase/diagnostics'
 import { z } from 'zod'
 
 const credentials = z.object({
@@ -9,28 +11,38 @@ const credentials = z.object({
   name: z.string().trim().min(1).max(120).optional(),
 })
 
-const unavailable = 'Account service unavailable. Please try again later.'
-
 export async function authenticate(input: z.input<typeof credentials>) {
   const parsed = credentials.safeParse(input)
   if (!parsed.success) return { error: 'Check your email, password and name.' }
 
   const { email, password, name } = parsed.data
+  let failure = ''
   try {
-    const supabase = createClient()
+    const supabase = createClient(async (input, init) => {
+      try {
+        const response = await fetch(input, {
+          ...init, cache: 'no-store', redirect: 'error',
+          signal: init?.signal ?? AbortSignal.timeout(12000),
+        })
+        if (response.status >= 500) failure = 'UPSTREAM_' + response.status
+        return response
+      } catch (cause) {
+        failure = transportCode(cause)
+        throw new Error('Authentication request failed')
+      }
+    })
     const { data, error } = name === undefined
       ? await supabase.auth.signInWithPassword({ email, password })
       : await supabase.auth.signUp({ email, password, options: { data: { name } } })
 
     if (error) {
-      if (!error.status || error.status >= 500 || /fetch|network|api key/i.test(error.message)) {
-        console.error('Supabase auth unavailable', error.status, error.code)
-        return { error: unavailable }
-      }
+      if (failure) return authFailure(failure)
+      if (/api key/i.test(error.message)) return authFailure('KEY_REJECTED')
+      if (!error.status || error.status >= 500) return authFailure('PROVIDER')
       return { error: error.message }
     }
     return { confirm: !data.session }
-  } catch {
-    return { error: unavailable }
+  } catch (cause) {
+    return authFailure(cause instanceof AuthConfigError ? cause.message : failure || 'SERVER')
   }
 }
