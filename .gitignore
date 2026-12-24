@@ -30,3 +30,6 @@ prisma/migrations/
 
 # CAD runtime copied from occt-import-js during install
 /public/cad/
+
+.cloudflare-public/
+.wrangler/

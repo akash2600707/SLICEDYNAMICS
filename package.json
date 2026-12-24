@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "build:cloudflare": "next build && node scripts/cloudflare.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
