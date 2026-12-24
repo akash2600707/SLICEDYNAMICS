@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
-import ModelInput from '@/app/model-input'
+import QuoteReview from '@/app/quote-review'
+import ModelInput, { type SelectedModel } from '@/app/model-input'
 import Link from 'next/link'
 import { FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
 import type { Material, Finish } from '@/types'
@@ -24,7 +25,8 @@ const FINISHES: { value: Finish; label: string; desc: string }[] = [
 const COLORS = ['#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4']
 
 export default function NewOrderPage() {
-  const [volume, setVolume] = useState<number | null>(null)
+  const [selection, setSelection] = useState<SelectedModel | null>(null)
+  const volume = selection?.volume ?? null
   const [material, setMaterial] = useState<Material>('PLA')
   const [finish, setFinish] = useState<Finish>('STANDARD')
   const [color, setColor] = useState('#ffffff')
@@ -56,7 +58,7 @@ export default function NewOrderPage() {
           {[
             { n: 1, label: 'Upload File' },
             { n: 2, label: 'Configure' },
-            { n: 3, label: 'Review estimate' },
+            { n: 3, label: 'Review' },
           ].map((s, i) => (
             <div key={s.n} className="flex items-center gap-3">
               <div className={`flex items-center gap-2 ${step >= s.n ? 'text-primary' : 'text-muted-foreground'}`}>
@@ -71,12 +73,12 @@ export default function NewOrderPage() {
         </div>
 
         <div hidden={step !== 1}>
-          <ModelInput onChange={setVolume}/>
-          <button disabled={!volume} onClick={() => setStep(2)} className="mt-6 bg-primary text-primary-foreground px-5 py-3 rounded-lg disabled:opacity-40">Configure print →</button>
+          <ModelInput onChange={setSelection}/>
+          <button disabled={!selection} onClick={() => setStep(2)} className="mt-6 bg-primary text-primary-foreground px-5 py-3 rounded-lg disabled:opacity-40">Configure print →</button>
         </div>
         {step === 2 && (
           <div className="space-y-8">
-            <button onClick={() => setStep(1)} className="text-primary">← Change model · {volume} cm³</button>
+            <button onClick={() => setStep(1)} className="text-primary">← Change model · {volume === null ? 'Quote required' : volume + ' cm³'}</button>
             {/* Material */}
             <div>
               <label className="text-sm font-semibold mb-3 block">Material</label>
@@ -173,12 +175,13 @@ export default function NewOrderPage() {
         )}
 
         {/* Step 3: Review */}
-        {step === 3 && estimate !== null && (
+        {step === 3 && selection && (
           <div className="space-y-6">
             <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
               <h3 className="font-semibold">Order Summary</h3>
               {[
-                { label: 'Volume', value: volume + ' cm³' },
+                { label: 'File', value: selection.name },
+                { label: 'Volume', value: volume === null ? 'Unknown' : volume + ' cm³' },
                 { label: 'Material', value: material },
                 { label: 'Finish', value: finish },
                 { label: 'Infill', value: `${material === 'RESIN' ? 100 : infill}%` },
@@ -186,12 +189,14 @@ export default function NewOrderPage() {
               ].map(row => (
                 <div key={row.label} className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{row.label}</span>
-                  <span className="font-medium">{row.value}</span>
+                  <span className="font-medium break-all pl-3 text-right">{row.value}</span>
                 </div>
               ))}
             </div>
 
-            {/* Estimate box */}
+            {estimate === null ? (
+              <QuoteReview file={selection.name} {...{ material, finish, quantity, infill, color, notes }}/>
+            ) : (
             <div className="bg-primary/10 border border-primary/30 rounded-2xl p-6">
               <div className="flex items-start justify-between">
                 <div>
@@ -204,6 +209,7 @@ export default function NewOrderPage() {
                 <div className="text-3xl">⚡</div>
               </div>
             </div>
+            )}
 
             <div className="flex gap-3">
               <button onClick={() => setStep(2)} className="flex-1 border border-border py-3 rounded-xl font-semibold text-sm hover:border-primary/50 transition-colors">

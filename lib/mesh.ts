@@ -57,7 +57,7 @@ export function measure(name: string, bytes: ArrayBuffer): Model {
   const text = binary ? '' : new TextDecoder().decode(bytes)
   if (extension === 'step' || extension === 'stp') {
     if (!/^\s*ISO-10303-21;/i.test(text) || !/DATA\s*(?:\([^;]*\))?\s*;[\s\S]*#\d+\s*=[\s\S]+END-ISO-10303-21;/i.test(text)) fail()
-    return { name, notice: 'STEP geometry requires a solid volume from your CAD software.' }
+    return { name, notice: 'Automatic volume measurement is unavailable for STEP files.' }
   }
 
   const low = [Infinity, Infinity, Infinity]

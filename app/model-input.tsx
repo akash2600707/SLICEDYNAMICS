@@ -2,7 +2,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Model } from '@/lib/mesh'
 
-export default function ModelInput({ onChange }: { onChange: (volume: number | null) => void }) {
+// null = no valid selection. A selected file may still need a manual quote.
+export type SelectedModel = { name: string, volume: number | null }
+
+export default function ModelInput({ onChange }: { onChange: (selection: SelectedModel | null) => void }) {
   const [model, setModel] = useState<Model>()
   const [scale, setScale] = useState(1)
   const [manual, setManual] = useState('')
@@ -11,6 +14,7 @@ export default function ModelInput({ onChange }: { onChange: (volume: number | n
   const worker = useRef<Worker>()
   useEffect(() => () => worker.current?.terminate(), [])
   const volume = model?.volume ? model.volume * scale ** 3 / 1000 : Number(manual)
+  const needsQuote = !model?.volume && manual === ''
   function reset() {
     setConfirmed(false)
     onChange(null)
@@ -32,7 +36,10 @@ export default function ModelInput({ onChange }: { onChange: (volume: number | n
     task.onmessage = ({data}) => {
       if (worker.current !== task) return
       setMessage(data.error || '')
-      if (!data.error) setModel(data)
+      if (!data.error) {
+        setModel(data)
+        if (!data.volume) onChange({ name: data.name, volume: null })
+      }
       task.terminate()
     }
     task.onerror = () => {
@@ -58,7 +65,7 @@ export default function ModelInput({ onChange }: { onChange: (volume: number | n
       {message && <p role="status">{message}</p>}
       {model && <>
         {model.notice && <p role="status" className="text-muted-foreground">{model.notice}</p>}
-        {!model.volume && <p>For a manual estimate, copy the solid volume from CAD properties. Divide mm³ by 1,000 to get cm³. Leave blank if unknown.</p>}
+        {!model.volume && <p>Continue without volume for a quote, or enter a verified CAD volume for an instant estimate.</p>}
         {model.dimensions ? <>
           <label>File units
             <select className="bg-card border p-2 ml-3 rounded" value={scale} onChange={e => {reset(); setScale(Number(e.target.value))}}>
@@ -66,14 +73,20 @@ export default function ModelInput({ onChange }: { onChange: (volume: number | n
             </select>
           </label>
           <p>{model.dimensions.map(n => (n*scale).toFixed(2)).join(' × ')} mm · {Number(volume.toPrecision(6))} cm³</p>
-        </> : <label>Solid volume from CAD (cm³)
-          <input type="number" className="bg-card border p-2 w-full rounded" min="0" step="any" value={manual} onChange={e => {reset(); setManual(e.target.value)}}/>
+        </> : <label>CAD volume (cm³, optional)
+          <input type="number" className="bg-card border p-2 w-full rounded" min="0" step="any" value={manual} placeholder="Skip if unknown" onChange={e => {
+            const value = e.target.value
+            setManual(value)
+            setConfirmed(false)
+            onChange(value === '' ? { name: model.name, volume: null } : null)
+          }}/>
         </label>}
-        <label className="flex gap-2 items-center">
+        {!needsQuote && <label className="flex gap-2 items-center">
           <input type="checkbox" checked={confirmed} disabled={!Number.isFinite(volume) || volume <= 0 || volume > 1000000}
-            onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? volume : null)}}/>
+            onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? { name: model.name, volume } : null)}}/>
           {model.volume ? 'I confirm the model size and solid volume' : 'I verified this solid volume in CAD'}
-        </label>
+        </label>}
+        {!model.volume && !needsQuote && volume <= 0 && <p>Enter a positive volume or clear the field to continue without pricing.</p>}
         {volume > 1000000 && <p>Check units. Models above 1 m³ need a manual quote.</p>}
       </>}
     </section>
