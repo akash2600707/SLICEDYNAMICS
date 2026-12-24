@@ -8,6 +8,7 @@ Use Workers Builds with the GitHub branch `cloudflare-staging` for the public st
 | Root directory | repository root |
 | Build command | npm run build:cloudflare |
 | Deploy command | npx wrangler deploy |
+| Non-production branch preview command | npx wrangler preview |
 | Build variable NODE_VERSION | 22.22.0 |
 | Build variable NPM_CONFIG_LEGACY_PEER_DEPS | true |
 | Build variable PORTAL_ORIGIN | HTTPS portal URL without a path. Defaults to the GitHub homepage https://slicedynamics.vercel.app |

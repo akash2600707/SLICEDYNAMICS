@@ -1,5 +1,6 @@
 {
   "name": "slicedynamics",
   "compatibility_date": "2025-09-01",
+  "previews": {},
   "assets": { "directory": "./.cloudflare-public" }
 }
