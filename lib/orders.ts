@@ -10,6 +10,7 @@ export async function listOrders(user: User) {
     select: {
       updatedAt: true, id: true, orderNumber: true, status: true, createdAt: true, quantity: true,
       material: true, color: true, finish: true, infill: true, notes: true,
+      files: { select: { id: true, fileName: true, fileSize: true } },
       user: admin && { select: { email: true } },
       quote: { select: { adminNotes: true, confirmedPrice: true, estimatedPrice: true, currency: true } },
     },

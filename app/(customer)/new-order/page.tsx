@@ -27,6 +27,7 @@ const COLORS = ['#ff5512', '#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e'
 
 export default function NewOrderPage() {
   const [selection, setSelection] = useState<SelectedModel | null>(null)
+  const [attach, setAttach] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   async function submit() {
@@ -34,9 +35,28 @@ export default function NewOrderPage() {
     setSending(true)
     setError('')
     try {
+      let upload
+      if (attach) {
+        try {
+          const ticket = await fetch('/api/models', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ext: selection.name.split('.').pop()?.toLowerCase() }),
+          })
+          if (!ticket.ok) throw new Error()
+          const { url, token } = await ticket.json()
+          const result = await fetch(url, { method: 'PUT', body: selection.source,
+            headers: { 'Content-Type': 'application/octet-stream', 'x-upsert': 'false' } })
+          if (!result.ok) throw new Error()
+          upload = token
+        } catch {
+          setSending(false)
+          setError('Model upload unavailable. Retry or uncheck the attachment to send specifications only.')
+          return
+        }
+      }
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ file: selection.name, volumeCm3: volume, material, finish, color, infill, quantity, notes, delivery, pin }),
+        body: JSON.stringify({ upload, file: selection.name, volumeCm3: volume, material, finish, color, infill, quantity, notes, delivery, pin }),
       })
       const data = await response.json()
       if (response.ok) {
@@ -233,7 +253,13 @@ export default function NewOrderPage() {
             </div>}
             <QuoteReview file={selection.name} {...{ material, finish, infill, quantity, color, notes, estimate, volume }}/>
 
-            <p className="text-sm">Send your file name, print settings, notes and account email to the print team. Your model stays on this device. The team can contact you for the file. No payment is taken.</p>
+            <p className="text-sm">Send your file name, print settings, notes and account email to the print team. No payment is taken.</p>
+            <label className="flex items-start gap-3 bg-white border rounded-xl p-5">
+              <input type="checkbox" className="mt-1" disabled={sending} checked={attach} onChange={e=>{setAttach(e.target.checked);setError('')}}/>
+              <span className="min-w-0 break-words"><strong>Attach model for private review</strong>
+                <span className="block text-sm mt-1 text-muted-foreground">{attach ? selection.name + ' will be uploaded to private storage for you and staff.' : 'Your model stays on this device. Staff may contact you for the file.'}</span>
+              </span>
+            </label>
             {delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin) && <p>Enter a valid six-digit PIN or clear it.</p>}
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <button disabled={sending || (delivery === 'India shipping' && !!pin && !/^[1-9]\d{5}$/.test(pin))} onClick={submit} className="w-full bg-primary text-white font-semibold rounded-xl p-4 disabled:opacity-60">

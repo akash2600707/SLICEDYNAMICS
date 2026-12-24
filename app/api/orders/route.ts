@@ -1,3 +1,4 @@
+import { verifyUpload } from '@/lib/models'
 import { Material, Finish } from '@prisma/client'
 import { z } from 'zod'
 import { NextRequest, NextResponse } from 'next/server'
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest) {
   if (!user?.email) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 })
   if (isAdmin(user)) return NextResponse.json({ error: 'Use a client account.' }, { status: 403 })
   const parsed = z.object({
+    upload: z.string().uuid().optional(),
     file: z.string().trim().max(255).regex(/^[^\r\n]+\.(stl|obj|step|stp)$/i),
     material: z.nativeEnum(Material).refine(m => m !== 'RESIN'),
     delivery: z.enum(['India shipping','Local pickup']),
@@ -42,6 +44,7 @@ export async function POST(req: NextRequest) {
   if (delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin)) return NextResponse.json({ error: 'Invalid PIN code.' }, {status: 400})
   const email = user.email
   try {
+    const attachment = parsed.data.upload ? await verifyUpload(user.id, parsed.data.upload, file) : null
     const order = await prisma.$transaction(async tx => {
       await tx.user.upsert({
         where: { id: user.id }, update: { email }, create: { id: user.id, email },
@@ -50,6 +53,7 @@ export async function POST(req: NextRequest) {
         data: {
           userId: user.id, material, color, finish, quantity,
           infill,
+          files: attachment ? { create: attachment } : undefined,
           notes: [delivery + (delivery === 'India shipping' ? ' '+pin : ''), 'Model: ' + file, volumeCm3 ? 'Declared volume: ' + volumeCm3 + ' cm³' : 'Volume unknown', notes].filter(Boolean).join('\n'),
           quote: volumeCm3 === null ? undefined : {
             create: { estimatedPrice: calculateEstimate({ ...parsed.data, volumeCm3 }) },

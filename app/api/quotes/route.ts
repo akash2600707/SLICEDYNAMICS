@@ -1,3 +1,4 @@
+import { notifyClient } from '@/lib/order-email'
 import { readQuotes, approved } from '@/lib/revisions'
 import { OrderStatus } from '@prisma/client'
 import { z } from 'zod'
@@ -46,7 +47,7 @@ export async function PATCH(req: NextRequest) {
         await tx.quote.update({ where: { orderId: id }, data: { adminNotes: JSON.stringify(record) } })
         return true
       })
-      return saved ? NextResponse.json({ decision }) : failure('Quote changed. Refresh the page.', 409)
+      return saved ? NextResponse.json({ decision, email: decision === 'approved' ? await notifyClient(id) : undefined }) : failure('Quote changed. Refresh the page.', 409)
     } catch { return failure('Unable to save your decision.', 503) }
   }
   const data = update.safeParse(input)
@@ -81,7 +82,7 @@ export async function PATCH(req: NextRequest) {
       })
       return true
     })
-    return saved ? NextResponse.json({ status: to }) : failure('Order changed. Refresh the queue.', 409)
+    return saved ? NextResponse.json({ status: to, email: to === 'QUOTE_SENT' || to === 'PAID' ? await notifyClient(id) : undefined }) : failure('Order changed. Refresh the queue.', 409)
   } catch {
     return failure('Could not update this order. Refresh and try again.', 503)
   }

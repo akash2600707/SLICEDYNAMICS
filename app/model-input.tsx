@@ -9,10 +9,11 @@ import type { Model } from '@/lib/mesh'
 const Viewer = dynamic(() => import('./part-viewer'), { ssr: false, loading: () => <p>Preparing 3D preview…</p> })
 
 // null = no valid selection. A selected file may still need a manual quote.
-export type SelectedModel = { name: string, volume: number | null }
+export type SelectedModel = { source: File, name: string, volume: number | null }
 
 export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
   const [model, setModel] = useState<Model & {positions?: Float32Array, cad?: boolean}>()
+  const source = useRef<File>()
   const [scale, setScale] = useState(1)
   const [manual, setManual] = useState('')
   const [message, setMessage] = useState('')
@@ -36,6 +37,7 @@ export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { 
       setMessage('Select a non-empty STL, OBJ or STEP file up to 100 MB.')
       return
     }
+    source.current = file
     setMessage(/\.ste?p$/i.test(file.name) ? 'Reading STEP geometry… The first load downloads the CAD viewer.' : 'Reading model…')
     const task = new Worker(new URL('./measure.worker.ts', import.meta.url))
     worker.current = task
@@ -44,7 +46,7 @@ export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { 
       setMessage(data.error || '')
       if (!data.error) {
         setModel(data)
-        if (!data.volume) onChange({ name: data.name, volume: null })
+        if (!data.volume) onChange({ source: file, name: data.name, volume: null })
       }
       task.terminate()
     }
@@ -88,16 +90,16 @@ export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { 
             const value = e.target.value
             setManual(value)
             setConfirmed(false)
-            onChange(value === '' ? { name: model.name, volume: null } : null)
+            onChange(value === '' ? { source: source.current!, name: model.name, volume: null } : null)
           }}/>
         </label>}
         {!needsQuote && <label className="flex gap-2 items-center">
           <input type="checkbox" checked={confirmed} disabled={!Number.isFinite(volume) || volume <= 0 || volume > 1000000}
-            onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? { name: model.name, volume } : null)}}/>
+            onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? { source: source.current!, name: model.name, volume } : null)}}/>
           {model.volume ? 'I confirm the model size and solid volume' : 'I verified this solid volume in CAD'}
         </label>}
         {!model.volume && !needsQuote && volume <= 0 && <p>Enter a positive volume or clear the field to continue without pricing.</p>}
-        {volume > 1000000 && <p>Check units. Models above 1 m³ need a manual quote. <button type="button" className="underline" onClick={() => onChange({ name: model.name, volume: null })}>Continue without pricing</button></p>}
+        {volume > 1000000 && <p>Check units. Models above 1 m³ need a manual quote. <button type="button" className="underline" onClick={() => onChange({ source: source.current!, name: model.name, volume: null })}>Continue without pricing</button></p>}
       </>}
     </section>
   )

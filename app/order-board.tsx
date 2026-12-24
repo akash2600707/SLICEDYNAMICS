@@ -37,7 +37,11 @@ function QuoteThread({ order, admin }: { order: PrintOrder, admin: boolean }) {
         body: JSON.stringify({ id: order.id, version: order.updatedAt, decision, message }),
       })
       if (!res.ok) setError((await res.json()).error)
-      else router.refresh()
+      else {
+        const { email } = await res.json()
+        if (email === 'failed') alert('Order updated. Email failed. Check the portal for the latest details.')
+        router.refresh()
+      }
     } catch { setError('Check your connection and refresh.') }
     finally { setBusy(false) }
   }
@@ -84,7 +88,11 @@ function Controls({ order }: { order: PrintOrder }) {
         body: JSON.stringify({ id: order.id, from: order.status, version: order.updatedAt, message, to, price: to === 'QUOTE_SENT' ? Number(price) : undefined }),
       })
       if (!res.ok) setError((await res.json()).error)
-      else router.refresh()
+      else {
+        const { email } = await res.json()
+        if (email === 'failed') alert('Order updated. Email failed. Check the portal for the latest details.')
+        router.refresh()
+      }
     } catch { setError('Check the queue before retrying.') }
     finally { setBusy(false) }
   }
@@ -149,6 +157,11 @@ export default function OrderBoard({ orders, admin = false }: { orders: PrintOrd
             <p className="font-mono text-xs">#{o.orderNumber}</p>
             <p>{o.infill}% infill · {o.color} · {o.finish.toLowerCase()} finish</p>
             {o.notes && <p className="whitespace-pre-wrap">{o.notes}</p>}
+            <div className="flex flex-wrap gap-3 font-semibold text-primary">
+              {o.files.map(f => <a className="underline break-all" key={f.id} href={'/api/models?id='+f.id}>Download {f.fileName}</a>)}
+              {o.history.at(-1)?.decision === 'approved' && o.status !== 'CANCELLED' &&
+                <a className="rounded-lg bg-neutral-900 text-white px-4 py-2" href={'/api/invoice?id='+o.id}>Download PDF · {o.status === 'QUOTE_SENT' ? 'Pro forma invoice' : 'Payment receipt'}</a>}
+            </div>
             <QuoteThread key={String(o.updatedAt)} order={o} admin={admin}/>
             {admin ? <>
               <a className="block text-primary underline" href={'mailto:' + encodeURIComponent(o.user.email).replace('%40','@')}>Contact client</a>
