@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { UploadCloud } from 'lucide-react'
+import { printerFit } from '@/lib/revisions'
 import { samplePart } from '@/lib/sample'
 import type { Model } from '@/lib/mesh'
 
@@ -80,6 +81,7 @@ export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { 
               <option value="1">mm</option><option value="10">cm</option><option value="25.4">inches</option><option value="1000">metres</option>
             </select>
           </label>
+          <p className="bg-orange-50 text-orange-950 rounded-lg p-3">Neptune 4 Plus · {printerFit(model.dimensions.map(n => n*scale))}<br/><small>320 × 320 × 385 mm · Allow space for supports and bed adhesion.</small></p>
           <p>{model.dimensions.map(n => (n*scale).toFixed(2)).join(' × ')} mm · {Number(volume.toPrecision(6))} cm³</p>
         </> : <label>CAD volume (cm³, optional)
           <input type="number" className="bg-card border p-2 w-full rounded" min="0" step="any" value={manual} placeholder="Skip if unknown" onChange={e => {

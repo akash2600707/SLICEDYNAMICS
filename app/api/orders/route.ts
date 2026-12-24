@@ -26,7 +26,9 @@ export async function POST(req: NextRequest) {
   if (isAdmin(user)) return NextResponse.json({ error: 'Use a client account.' }, { status: 403 })
   const parsed = z.object({
     file: z.string().trim().max(255).regex(/^[^\r\n]+\.(stl|obj|step|stp)$/i),
-    material: z.nativeEnum(Material),
+    material: z.nativeEnum(Material).refine(m => m !== 'RESIN'),
+    delivery: z.enum(['India shipping','Local pickup']),
+    pin: z.string().max(6),
     finish: z.nativeEnum(Finish),
     volumeCm3: z.number().positive().max(1000000).nullable(),
     infill: z.number().int().min(10).max(100),
@@ -36,6 +38,8 @@ export async function POST(req: NextRequest) {
   }).safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Check the file name and print settings.' }, { status: 400 })
   const { material, color, finish, infill, quantity, notes, volumeCm3, file } = parsed.data
+  const { delivery, pin } = parsed.data
+  if (delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin)) return NextResponse.json({ error: 'Invalid PIN code.' }, {status: 400})
   const email = user.email
   try {
     const order = await prisma.$transaction(async tx => {
@@ -45,8 +49,8 @@ export async function POST(req: NextRequest) {
       return tx.order.create({
         data: {
           userId: user.id, material, color, finish, quantity,
-          infill: material === 'RESIN' ? 100 : infill,
-          notes: ['Model: ' + file, volumeCm3 ? 'Declared volume: ' + volumeCm3 + ' cm³' : 'Volume unknown', notes].filter(Boolean).join('\n'),
+          infill,
+          notes: [delivery + (delivery === 'India shipping' ? ' '+pin : ''), 'Model: ' + file, volumeCm3 ? 'Declared volume: ' + volumeCm3 + ' cm³' : 'Volume unknown', notes].filter(Boolean).join('\n'),
           quote: volumeCm3 === null ? undefined : {
             create: { estimatedPrice: calculateEstimate({ ...parsed.data, volumeCm3 }) },
           },

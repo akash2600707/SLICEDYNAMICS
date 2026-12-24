@@ -18,7 +18,7 @@ export default function LoginPage({ searchParams }: { searchParams: { portal?: s
     setNotice('')
     try {
       const result = await authenticate({ email, password })
-      if (result.error) setError(result.error)
+      if ('error' in result) setError(result.error)
       else if (result.confirm) setNotice('Check your email to confirm your account, then sign in.')
       else {
         window.location.replace(admin ? '/admin' : '/dashboard')

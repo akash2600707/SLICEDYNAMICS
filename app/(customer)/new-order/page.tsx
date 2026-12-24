@@ -10,7 +10,7 @@ import type { Material, Finish } from '@/types'
 const MATERIALS: { value: Material; label: string; desc: string }[] = [
   { value: 'PLA', label: 'PLA', desc: 'General purpose, biodegradable' },
   { value: 'ABS', label: 'ABS', desc: 'Strong & heat resistant' },
-  { value: 'RESIN', label: 'Resin', desc: 'Ultra-high detail' },
+  { value: 'RESIN', label: 'Resin', desc: 'SLA · Coming soon' },
   { value: 'PETG', label: 'PETG', desc: 'Tough & moisture resistant' },
   { value: 'TPU', label: 'TPU', desc: 'Rubber-like, flexible' },
   { value: 'NYLON', label: 'Nylon', desc: 'Industrial strength' },
@@ -36,7 +36,7 @@ export default function NewOrderPage() {
     try {
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ file: selection.name, volumeCm3: volume, material, finish, color, infill, quantity, notes }),
+        body: JSON.stringify({ file: selection.name, volumeCm3: volume, material, finish, color, infill, quantity, notes, delivery, pin }),
       })
       const data = await response.json()
       if (response.ok) {
@@ -55,6 +55,8 @@ export default function NewOrderPage() {
   const [color, setColor] = useState('#ff5512')
   const [infill, setInfill] = useState(20)
   const [quantity, setQuantity] = useState(1)
+  const [delivery, setDelivery] = useState('India shipping')
+  const [pin, setPin] = useState('')
   const [notes, setNotes] = useState('')
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const estimate = volume === null ? null : calculateEstimate({ material, finish, infill, quantity, volumeCm3: volume })
@@ -108,7 +110,7 @@ export default function NewOrderPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {MATERIALS.map(m => (
                   <button
-                    key={m.value}
+                    disabled={m.value === 'RESIN'} key={m.value}
                     onClick={() => setMaterial(m.value)}
                     className={`p-4 rounded-xl border text-left transition-all ${
                       material === m.value ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/30'
@@ -180,7 +182,12 @@ export default function NewOrderPage() {
               </div>
             </div>
 
-            {/* Notes */}
+            <section className="space-y-3">
+              <h2 className="font-semibold">Delivery preference</h2>
+              <div className="flex gap-2">{['India shipping','Local pickup'].map(mode =>
+                <button key={mode} aria-pressed={delivery===mode} onClick={()=>setDelivery(mode)} className="flex-1 rounded-xl border p-3 text-sm aria-pressed:bg-neutral-900 aria-pressed:text-white">{mode}</button>)}</div>
+              {delivery==='India shipping' ? <input aria-label="Delivery PIN code" className="w-full border rounded-lg p-3" inputMode="numeric" maxLength={6} value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,''))} placeholder="PIN code for shipping quote (optional)"/> : <p>Confirm the pickup location with the team before approval.</p>}
+            </section>
             <div>
               <label className="text-sm font-semibold mb-3 block">Additional Notes <span className="text-muted-foreground font-normal">(optional)</span></label>
               <textarea
@@ -203,6 +210,7 @@ export default function NewOrderPage() {
             <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
               <h3 className="font-semibold">Order Summary</h3>
               {[
+                { label: 'Delivery', value: delivery + (delivery === 'India shipping' ? ' '+pin : '') },
                 { label: 'File', value: selection.name },
                 { label: 'Volume', value: volume === null ? 'Unknown' : Number(volume.toPrecision(6)) + ' cm³' },
                 { label: 'Material', value: material },
@@ -226,8 +234,9 @@ export default function NewOrderPage() {
             <QuoteReview file={selection.name} {...{ material, finish, infill, quantity, color, notes, estimate, volume }}/>
 
             <p className="text-sm">Send your file name, print settings, notes and account email to the print team. Your model stays on this device. The team can contact you for the file. No payment is taken.</p>
+            {delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin) && <p>Enter a valid six-digit PIN or clear it.</p>}
             {error && <p role="alert" className="text-destructive">{error}</p>}
-            <button disabled={sending} onClick={submit} className="w-full bg-primary text-white font-semibold rounded-xl p-4 disabled:opacity-60">
+            <button disabled={sending || (delivery === 'India shipping' && !!pin && !/^[1-9]\d{5}$/.test(pin))} onClick={submit} className="w-full bg-primary text-white font-semibold rounded-xl p-4 disabled:opacity-60">
               {sending ? 'Sending…' : 'Send quote request →'}
             </button>
             <div className="flex gap-3">

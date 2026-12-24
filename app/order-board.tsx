@@ -22,12 +22,57 @@ const hints = {
   SHIPPED: 'Your order is on its way.', DELIVERED: 'Delivery complete.',
   CANCELLED: 'This request is closed.',
 }
+function QuoteThread({ order, admin }: { order: PrintOrder, admin: boolean }) {
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const router = useRouter()
+  const latest = order.history.at(-1)
+  async function reply(decision: 'approved' | 'changes') {
+    if (decision === 'approved' && !confirm('Approve this exact quote for ' + formatCurrency(latest!.price) + '?')) return
+    setBusy(true)
+    try {
+      const res = await fetch('/api/quotes', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: order.id, version: order.updatedAt, decision, message }),
+      })
+      if (!res.ok) setError((await res.json()).error)
+      else router.refresh()
+    } catch { setError('Check your connection and refresh.') }
+    finally { setBusy(false) }
+  }
+  return <>
+    {order.history.map((v,i) => <div key={v.issued} className="bg-white rounded-xl border p-4 space-y-2">
+      <div className="flex flex-wrap justify-between font-semibold gap-2">
+        <span>Quote {i+1} · {formatDate(v.issued)}</span><strong>{formatCurrency(v.price)}</strong>
+      </div>
+      <p className="whitespace-pre-wrap">{v.message}</p>
+      <p className="text-primary font-medium">{v !== latest || order.status === 'CANCELLED' ? 'Archived · ' : ''}
+        {{pending:'Awaiting approval',approved:'Approved',changes:'Changes requested'}[v.decision]} {v.responded && formatDate(v.responded)}</p>
+      {v.feedback && <p className="whitespace-pre-wrap">Client · {v.feedback}</p>}
+    </div>)}
+    {latest && admin && order.status === 'QUOTE_SENT' &&
+      <a className="inline-block underline" href={'mailto:'+order.user.email+'?subject='+encodeURIComponent('SliceDynamics quote #'+order.orderNumber)+'&body='+encodeURIComponent('Quote '+order.history.length+' · '+formatCurrency(latest.price)+'\n'+latest.message+'\nSign in to your SliceDynamics client portal to review this quote.')}>Draft quote email ↗</a>}
+    {!admin && order.status === 'QUOTE_SENT' && latest?.decision === 'pending' &&
+      <fieldset disabled={busy} className="space-y-3">
+        <textarea maxLength={1000} value={message} onChange={e=>setMessage(e.target.value)} className="w-full rounded-lg p-3 border" aria-label="Client feedback" placeholder="Questions or changes to this quote"/>
+        <div className="flex gap-3 flex-wrap">
+          <button className="bg-primary text-white px-4 py-3 rounded-lg" onClick={()=>reply('approved')}>Approve {formatCurrency(latest.price)}</button>
+          <button className="border px-4 py-3 rounded-lg disabled:opacity-50" disabled={!message.trim()} onClick={()=>reply('changes')}>Request changes</button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </fieldset>}
+  </>
+}
+
 function Controls({ order }: { order: PrintOrder }) {
   const [price, setPrice] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
-  const choices = transitions[order.status]
+  const [message, setMessage] = useState('')
+  const choices = [...transitions[order.status]].filter(to => to !== 'PAID' || order.history.at(-1)?.decision === 'approved')
+  if (order.status === 'QUOTE_SENT') choices.unshift('QUOTE_SENT')
   async function change(to: PrintOrder['status']) {
     if (to === 'PAID' && !confirm('Has the full payment been received outside SliceDynamics?')) return
     if (to === 'CANCELLED' && !confirm('Cancel this request permanently?')) return
@@ -36,7 +81,7 @@ function Controls({ order }: { order: PrintOrder }) {
     try {
       const res = await fetch('/api/quotes', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: order.id, from: order.status, to, price: to === 'QUOTE_SENT' ? Number(price) : undefined }),
+        body: JSON.stringify({ id: order.id, from: order.status, version: order.updatedAt, message, to, price: to === 'QUOTE_SENT' ? Number(price) : undefined }),
       })
       if (!res.ok) setError((await res.json()).error)
       else router.refresh()
@@ -45,13 +90,14 @@ function Controls({ order }: { order: PrintOrder }) {
   }
   if (!choices.length) return null
   return <fieldset disabled={busy} className="flex flex-wrap gap-3 items-center text-sm font-semibold pt-4 border-t">
+    {choices.includes('QUOTE_SENT') && <textarea maxLength={1000} aria-label="Quote details" placeholder="Lead time, shipping, cost breakdown or revision notes" className="border p-3 rounded-lg w-full font-normal" value={message} onChange={e=>setMessage(e.target.value)}/>}
     {choices.includes('QUOTE_SENT') && <label>Final total (₹)
       <input type="number" min="0.01" max="1000000000" step="0.01" placeholder="0.00" value={price}
         onChange={e => setPrice(e.target.value)} className="ml-2 border rounded-lg w-32 px-3 py-2"/>
     </label>}
     {choices.map(to => <button key={to} disabled={to === 'QUOTE_SENT' && !(Number(price) > 0)}
       className={'rounded-lg px-4 py-2 disabled:opacity-40 ' + (to === 'CANCELLED' ? 'text-destructive' : 'bg-neutral-900 text-white hover:bg-primary')}
-      onClick={() => change(to)}>{actions[to]}</button>)}
+      onClick={() => change(to)}>{to === 'QUOTE_SENT' && order.history.length ? 'Publish revision' : actions[to]}</button>)}
     {error && <p className="text-destructive" role="alert">{error}</p>}
   </fieldset>
 }
@@ -96,17 +142,18 @@ export default function OrderBoard({ orders, admin = false }: { orders: PrintOrd
             <span className="font-semibold">{price ? formatCurrency(price, o.quote?.currency) : 'Quote pending'}
               {!!price && !o.quote?.confirmedPrice && <small className="block text-muted-foreground">Estimate</small>}
             </span>
-            <span className="text-xs font-semibold bg-orange-50 text-orange-900 rounded-full px-3 py-2">{ORDER_STATUS_LABELS[o.status]}</span>
+            <span className="text-xs font-semibold bg-orange-50 text-orange-900 rounded-full px-3 py-2">{o.status === 'QUOTE_SENT' && o.history.at(-1)?.decision === 'approved' ? 'Approved' : ORDER_STATUS_LABELS[o.status]}</span>
             <ChevronDown size={17} className="group-open:rotate-180"/>
           </summary>
           <div className="bg-stone-50 rounded-xl p-5 mb-5 space-y-4 text-sm break-words">
             <p className="font-mono text-xs">#{o.orderNumber}</p>
             <p>{o.infill}% infill · {o.color} · {o.finish.toLowerCase()} finish</p>
             {o.notes && <p className="whitespace-pre-wrap">{o.notes}</p>}
+            <QuoteThread key={String(o.updatedAt)} order={o} admin={admin}/>
             {admin ? <>
               <a className="block text-primary underline" href={'mailto:' + encodeURIComponent(o.user.email).replace('%40','@')}>Contact client</a>
-              <Controls order={o}/>
-            </> : <p className="border-t pt-4 font-medium">{hints[o.status]}</p>}
+              <Controls key={String(o.updatedAt)} order={o}/>
+            </> : <p className="border-t pt-4 font-medium">{o.status === 'QUOTE_SENT' && o.history.at(-1)?.decision !== 'approved' ? 'Review the latest quote before payment.' : hints[o.status]}</p>}
           </div>
         </details>
       })}</div>}

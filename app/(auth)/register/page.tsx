@@ -20,7 +20,7 @@ export default function RegisterPage() {
     setNotice('')
     try {
       const result = await authenticate({ email, password, name })
-      if (result.error) setError(result.error)
+      if ('error' in result) setError(result.error)
       else if (result.confirm) setNotice('Check your email to confirm your account, then sign in.')
       else {
         router.replace('/dashboard')

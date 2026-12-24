@@ -31,7 +31,7 @@ const links = [['Print studio','#pricing'], ['Materials','#materials'], ['How it
 const steps = [
   [Scan, 'Inspect your file', 'Drop in a model or try the sample. Rotate it and move the section slider to inspect the geometry.'],
   [Layers3, 'Configure your part', 'Compare materials, pick a surface finish and adjust infill and quantity. Check the dimensions before pricing.'],
-  [FileDown, 'Save your print brief', 'Download the specifications and share them with your model for a final quote. Your original file stays on your device.'],
+  [FileDown, 'Approve your quote', 'Send a request in the client portal. Check the final total or request changes. Production starts after approval and full payment.'],
 ] as const
 const faqs = [
   ['What files can I use?', 'Upload one STL, OBJ, STEP or STP file up to 100 MB. Simplify very detailed models to 500,000 triangles or fewer. For assemblies, export each printable part separately.'],
@@ -79,7 +79,7 @@ export default function LandingPage() {
           <div className={s.copy}>
             <p className={s.eyebrow}>On-demand manufacturing</p>
             <h1>Precision<br/>3D printing<span>.</span></h1>
-            <p className={s.intro}>From your first prototype to functional parts. Preview your model, compare materials and get a print estimate in minutes.</p>
+            <p className={s.intro}>Custom FDM parts, printed in-house. Check your model, compare materials and get an instant estimate. Shipping across India or local pickup.</p>
             <div className={s.actions}>
               <button className={s.orange} onClick={() => {
                 document.getElementById('pricing')?.scrollIntoView()
@@ -134,8 +134,8 @@ export default function LandingPage() {
               <h3>Material</h3>
               <div className={s.choices}>
                 {Object.keys(materials).map(m => (
-                  <button key={m} aria-pressed={material === m} onClick={() => setMaterial(m)}>
-                    {m}{reviewing && volume && <small>{formatCurrency(price(m)!)}</small>}
+                  <button key={m} disabled={m==='RESIN'} aria-pressed={material === m} onClick={() => setMaterial(m)}>
+                    {m === 'RESIN' ? 'SLA · Soon' : m}{m !== 'RESIN' && reviewing && volume && <small>{formatCurrency(price(m)!)}</small>}
                   </button>
                 ))}
               </div>
@@ -167,10 +167,27 @@ export default function LandingPage() {
               ) : <>
                 {estimate !== null && <div className={s.total}>Estimated total <output>{formatCurrency(estimate)}</output></div>}
                 <QuoteReview file={selection.name} {...{material,finish,quantity,infill,estimate,volume}} color={colorName}/>
+                <Link className="block text-primary font-semibold" href="/new-order">Start a request in the client portal ↗</Link>
               </>}
             </div>
           </div>
           <div className="mt-5 empty:hidden"><Briefs hideEmpty/></div>
+        </div>
+      </section>
+      <section className="bg-neutral-950 text-white py-16">
+        <div className={s.wrap + ' grid gap-10 md:grid-cols-2 items-center'}>
+          <div>
+            <p className="font-mono text-orange-400 text-xs tracking-widest mb-5">/// IN-HOUSE PRODUCTION</p>
+            <h2 className="text-4xl tracking-tighter font-semibold">Neptune 4 Plus<span className="text-orange-500">.</span></h2>
+            <p className="text-neutral-300 my-5 max-w-md">From a single prototype to small batches. Every request gets a manual review for fit, material and print orientation.</p>
+            <Link className="inline-flex bg-white text-black rounded-xl px-5 py-3 font-semibold" href="/dashboard">Track my prints ↗</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {['320 × 320 mm','385 mm','FDM','SLA'].map((value,i)=><div key={value} className="bg-neutral-900 rounded-xl border border-white/15 p-4 md:p-6">
+              <p className="text-neutral-400 text-sm mb-3">{['Print bed','Build height','Available now','Coming soon'][i]}</p>
+              <strong className="text-xl md:text-2xl tracking-tight">{value}</strong>
+            </div>)}
+          </div>
         </div>
       </section>
       <section id="process" className={s.wrap + ' ' + s.process}>

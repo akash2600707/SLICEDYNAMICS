@@ -37,7 +37,11 @@ Keep database access to the Prisma tables server-side. In Supabase, restrict dir
 
 Clients inspect the model locally at `/new-order` and explicitly send the specifications. Files stay on the device. Staff can email the client for a model or use a sharing link supplied in the notes. Requests with unknown volume skip the automatic estimate.
 
-Staff publish the final INR total to the client portal, then record payment only after verifying it offline. Printing, quality checks, shipment and delivery follow in order. This workflow does not process payments or send automated email.
+Staff publish an INR total and scope in the portal. Draft quote email opens the staff member’s mail client for review and sending. Clients approve the current revision or describe changes. Every new revision requires fresh approval, including quotes published before this workflow was introduced. Republish older open quotes to enable approval.
+
+The server stores revisions in a versioned envelope in Quote.adminNotes, keeping existing private notes outside the public revision list. No schema change is required. Do not overwrite this field in other integrations.
+
+After approval, staff record full payment only after verifying it offline. Printing, quality checks, shipment and delivery follow in order. This workflow does not process payments or send automated email.
 
 ## Getting Started
 
