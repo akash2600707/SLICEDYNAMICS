@@ -47,15 +47,17 @@ function orient(neighbours: number[], terms: number[]) {
   return { volume, notice: repaired ? 'Reversed faces were aligned for this estimate. The original file is unchanged.' : undefined }
 }
 
-export function measure(name: string, bytes: ArrayBuffer): Model {
+type EmitTriangle = (a: number[], b: number[], c: number[]) => void
+
+export function measure(name: string, bytes: ArrayBuffer, emit?: EmitTriangle, cad?: Float32Array): Model {
   const extension = name.split('.').pop()?.toLowerCase()
   const fail = (): never => { throw new Error('Cannot read this ' + extension?.toUpperCase() + ' file. Export the model again from CAD and retry.') }
   const view = new DataView(bytes)
   const count = bytes.byteLength >= 84 ? view.getUint32(80, true) : 0
   const binary = extension === 'stl' && count > 0 && 84 + count * 50 <= bytes.byteLength &&
     (84 + count * 50 === bytes.byteLength || new Uint8Array(bytes, 84 + count * 50).every(b => b === 0 || b === 10 || b === 13))
-  const text = binary ? '' : new TextDecoder().decode(bytes)
-  if (extension === 'step' || extension === 'stp') {
+  const text = binary || cad ? '' : new TextDecoder().decode(bytes)
+  if (!cad && (extension === 'step' || extension === 'stp')) {
     if (!/^\s*ISO-10303-21;/i.test(text) || !/DATA\s*(?:\([^;]*\))?\s*;[\s\S]*#\d+\s*=[\s\S]+END-ISO-10303-21;/i.test(text)) fail()
     return { name, notice: 'Automatic volume measurement is unavailable for STEP files.' }
   }
@@ -100,6 +102,7 @@ export function measure(name: string, bytes: ArrayBuffer): Model {
     if (terms.length >= 500000) throw new Error('Simplify the mesh to 500,000 triangles or fewer.')
     const i = vertex(a), j = vertex(b), k = vertex(c)
     if (i === j || j === k || k === i) return
+    emit?.(a,b,c)
     edge(i,j)
     edge(j,k)
     edge(k,i)
@@ -109,7 +112,10 @@ export function measure(name: string, bytes: ArrayBuffer): Model {
     const u = c[0]-a[0], v = c[1]-a[1], w = c[2]-a[2]
     terms.push((a[0]-o[0])*(y*w-z*v) + (a[1]-o[1])*(z*u-x*w) + (a[2]-o[2])*(x*v-y*u))
   }
-  if (binary) {
+  if (cad) {
+    const point = (i: number) => [cad[i], cad[i+1], cad[i+2]]
+    for (let i = 0; i < cad.length; i += 9) triangle(point(i), point(i+3), point(i+6))
+  } else if (binary) {
     const read = (offset: number) => [0,4,8].map(n => view.getFloat32(offset+n, true))
     for (let i = 0; i < count; i++) {
       const offset = 96 + i*50

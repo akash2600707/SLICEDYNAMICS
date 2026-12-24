@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import Brand from '@/app/brand'
 import QuoteReview from '@/app/quote-review'
 import ModelInput, { type SelectedModel } from '@/app/model-input'
 import Link from 'next/link'
@@ -10,7 +11,7 @@ const MATERIALS: { value: Material; label: string; desc: string }[] = [
   { value: 'PLA', label: 'PLA', desc: 'General purpose, biodegradable' },
   { value: 'ABS', label: 'ABS', desc: 'Strong & heat resistant' },
   { value: 'RESIN', label: 'Resin', desc: 'Ultra-high detail' },
-  { value: 'PETG', label: 'PETG', desc: 'Food-safe, flexible' },
+  { value: 'PETG', label: 'PETG', desc: 'Tough & moisture resistant' },
   { value: 'TPU', label: 'TPU', desc: 'Rubber-like, flexible' },
   { value: 'NYLON', label: 'Nylon', desc: 'Industrial strength' },
 ]
@@ -22,14 +23,14 @@ const FINISHES: { value: Finish; label: string; desc: string }[] = [
   { value: 'POLISHED', label: 'Polished', desc: 'Mirror finish' },
 ]
 
-const COLORS = ['#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4']
+const COLORS = ['#ff5512', '#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4']
 
 export default function NewOrderPage() {
   const [selection, setSelection] = useState<SelectedModel | null>(null)
   const volume = selection?.volume ?? null
   const [material, setMaterial] = useState<Material>('PLA')
   const [finish, setFinish] = useState<Finish>('STANDARD')
-  const [color, setColor] = useState('#ffffff')
+  const [color, setColor] = useState('#ff5512')
   const [infill, setInfill] = useState(20)
   const [quantity, setQuantity] = useState(1)
   const [notes, setNotes] = useState('')
@@ -41,15 +42,15 @@ export default function NewOrderPage() {
       <nav className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
-            ← Back to Dashboard
+            ← Dashboard
           </Link>
-          <span className="font-bold tracking-tight">SLICE<span className="text-primary">DYNAMICS</span></span>
+          <Brand/>
         </div>
       </nav>
 
       <div className="max-w-3xl mx-auto px-6 py-10">
         <div className="mb-10">
-          <h1 className="text-3xl font-bold">New Order</h1>
+          <h1 className="text-3xl font-bold">Configure a print</h1>
           <p className="text-muted-foreground mt-1">Upload your 3D file and configure your print</p>
         </div>
 
@@ -73,12 +74,12 @@ export default function NewOrderPage() {
         </div>
 
         <div hidden={step !== 1}>
-          <ModelInput onChange={setSelection}/>
+          <ModelInput color={color} onChange={setSelection}/>
           <button disabled={!selection} onClick={() => setStep(2)} className="mt-6 bg-primary text-primary-foreground px-5 py-3 rounded-lg disabled:opacity-40">Configure print →</button>
         </div>
         {step === 2 && (
           <div className="space-y-8">
-            <button onClick={() => setStep(1)} className="text-primary">← Change model · {volume === null ? 'Quote required' : volume + ' cm³'}</button>
+            <button onClick={() => setStep(1)} className="text-primary">← Change model · {volume === null ? 'Quote required' : Number(volume.toPrecision(6)) + ' cm³'}</button>
             {/* Material */}
             <div>
               <label className="text-sm font-semibold mb-3 block">Material</label>
@@ -125,7 +126,7 @@ export default function NewOrderPage() {
               <div className="flex gap-3 flex-wrap">
                 {COLORS.map(c => (
                   <button
-                    key={c}
+                    key={c} aria-label={c} aria-pressed={color === c}
                     onClick={() => setColor(c)}
                     style={{ backgroundColor: c }}
                     className={`w-8 h-8 rounded-full border-2 transition-all ${color === c ? 'border-primary scale-125' : 'border-transparent hover:scale-110'}`}
@@ -181,7 +182,7 @@ export default function NewOrderPage() {
               <h3 className="font-semibold">Order Summary</h3>
               {[
                 { label: 'File', value: selection.name },
-                { label: 'Volume', value: volume === null ? 'Unknown' : volume + ' cm³' },
+                { label: 'Volume', value: volume === null ? 'Unknown' : Number(volume.toPrecision(6)) + ' cm³' },
                 { label: 'Material', value: material },
                 { label: 'Finish', value: finish },
                 { label: 'Infill', value: `${material === 'RESIN' ? 100 : infill}%` },
@@ -194,22 +195,11 @@ export default function NewOrderPage() {
               ))}
             </div>
 
-            {estimate === null ? (
-              <QuoteReview file={selection.name} {...{ material, finish, quantity, infill, color, notes }}/>
-            ) : (
-            <div className="bg-primary/10 border border-primary/30 rounded-2xl p-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-sm font-semibold text-primary mb-1">⚡ Instant Estimate</div>
-                  <div className="text-3xl font-bold">{formatCurrency(estimate)}</div>
-                  <div className="text-xs text-muted-foreground mt-2 max-w-xs">
-                    This is an auto-calculated estimate and <strong>not the final price</strong>. Includes ₹50 setup. File analysis is local. No order has been submitted.
-                  </div>
-                </div>
-                <div className="text-3xl">⚡</div>
-              </div>
-            </div>
-            )}
+            {estimate !== null && <div className="flex items-center justify-between">
+              <span>Estimated total</span>
+              <output className="text-2xl font-semibold">{formatCurrency(estimate)}</output>
+            </div>}
+            <QuoteReview file={selection.name} {...{ material, finish, infill, quantity, color, notes, estimate, volume }}/>
 
             <div className="flex gap-3">
               <button onClick={() => setStep(2)} className="flex-1 border border-border py-3 rounded-xl font-semibold text-sm hover:border-primary/50 transition-colors">

@@ -27,3 +27,6 @@ yarn-error.log*
 
 # prisma
 prisma/migrations/
+
+# CAD runtime copied from occt-import-js during install
+/public/cad/

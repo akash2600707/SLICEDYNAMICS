@@ -1,3 +1,5 @@
+import { BriefActions } from './briefs'
+
 type PrintDetails = {
   file: string
   material: string
@@ -6,9 +8,11 @@ type PrintDetails = {
   infill: number
   color?: string
   notes?: string
+  estimate?: number | null
+  volume?: number | null
 }
 
-export default function QuoteReview({file, material, finish, quantity, infill, color, notes}: PrintDetails) {
+export default function QuoteReview({file, material, finish, quantity, infill, color, notes, estimate, volume}: PrintDetails) {
   const summary = [
     'SliceDynamics print specifications',
     'File: ' + file,
@@ -18,24 +22,16 @@ export default function QuoteReview({file, material, finish, quantity, infill, c
     'Infill: ' + (material === 'RESIN' ? 100 : infill) + '%',
     color && 'Colour: ' + color,
     notes && 'Notes: ' + notes,
-    'Volume unknown. Quote required before printing.',
+    volume && 'Solid volume: ' + Number(volume.toPrecision(6)) + ' cm³',
+    estimate ? 'Estimated total: INR ' + estimate + ' (subject to review)' : 'Volume unknown. Quote required before printing.',
   ].filter(Boolean).join('\n')
-
-  function download() {
-    const url = URL.createObjectURL(new Blob([summary], {type: 'text/plain;charset=utf-8'}))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'SliceDynamics-print-details.txt'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
 
   return (
     <section className="bg-primary/5 rounded-xl border border-primary/30 p-5 space-y-3" aria-live="polite">
-      <h3 className="font-semibold text-primary">Quote required</h3>
+      <h3 className="font-semibold text-primary">{estimate ? 'Print brief' : 'Quote required'}</h3>
       <p className="text-sm break-words">{quantity} × {material} · {finish.toLowerCase()} finish · {material === 'RESIN' ? 100 : infill}% infill</p>
-      <p className="text-sm text-muted-foreground">We need to check the model before pricing. Save these details and share them with your model for a quote. Nothing has been submitted.</p>
-      <button type="button" onClick={download} className="rounded-lg border px-4 py-2 font-medium text-sm">Download print details</button>
+      <p className="text-sm text-muted-foreground">{estimate ? 'Includes ₹50 setup. Supports and shipping may change the final price.' : 'We need to check the model before pricing.'} Save these details and share them with your model for a quote. Nothing has been submitted.</p>
+      <BriefActions file={file} text={summary}/>
     </section>
   )
 }

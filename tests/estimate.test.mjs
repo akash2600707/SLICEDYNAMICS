@@ -88,3 +88,22 @@ test('binary and text STL tolerate a reversed triangle and trailing newline', ()
     assert.match(measured.notice, /aligned/)
   }
 })
+
+test('CAD triangle buffer gives the same dimensions and volume as a unit tetrahedron', () => {
+  const vertices = new Float32Array([
+    0,0,0, 0,2,0, 3,0,0,
+    0,0,0, 3,0,0, 0,0,1,
+    0,0,0, 0,0,1, 0,2,0,
+    3,0,0, 0,2,0, 0,0,1,
+  ])
+  const model = measure('part.step', new ArrayBuffer(0), undefined, vertices)
+  assert.equal(model.volume, 1)
+  assert.deepEqual(model.dimensions, [3,2,1])
+})
+
+test('viewer receives the same triangles as the estimator', () => {
+  const preview = []
+  const model = measure('part.obj', new TextEncoder().encode(cube).buffer, (...face) => preview.push(...face.flat()))
+  assert.equal(preview.length, 12*9)
+  assert.equal(measure('part.stp', new ArrayBuffer(0), undefined, new Float32Array(preview)).volume, model.volume)
+})

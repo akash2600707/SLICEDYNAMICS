@@ -1,12 +1,17 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
+import { UploadCloud } from 'lucide-react'
+import { samplePart } from '@/lib/sample'
 import type { Model } from '@/lib/mesh'
+
+const Viewer = dynamic(() => import('./part-viewer'), { ssr: false, loading: () => <p>Preparing 3D preview…</p> })
 
 // null = no valid selection. A selected file may still need a manual quote.
 export type SelectedModel = { name: string, volume: number | null }
 
-export default function ModelInput({ onChange }: { onChange: (selection: SelectedModel | null) => void }) {
-  const [model, setModel] = useState<Model>()
+export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
+  const [model, setModel] = useState<Model & {positions?: Float32Array, cad?: boolean}>()
   const [scale, setScale] = useState(1)
   const [manual, setManual] = useState('')
   const [message, setMessage] = useState('')
@@ -30,7 +35,7 @@ export default function ModelInput({ onChange }: { onChange: (selection: Selecte
       setMessage('Select a non-empty STL, OBJ or STEP file up to 100 MB.')
       return
     }
-    setMessage('Reading model…')
+    setMessage(/\.ste?p$/i.test(file.name) ? 'Reading STEP geometry… The first load downloads the CAD viewer.' : 'Reading model…')
     const task = new Worker(new URL('./measure.worker.ts', import.meta.url))
     worker.current = task
     task.onmessage = ({data}) => {
@@ -50,25 +55,28 @@ export default function ModelInput({ onChange }: { onChange: (selection: Selecte
   }
   return (
     <section className="space-y-4 text-sm">
-      <label className="block border border-dashed border-primary/60 rounded-xl p-5 cursor-pointer"
+      <label className="drop-model"
         onDragOver={e => e.preventDefault()} onDrop={e => {
           e.preventDefault()
           select(e.dataTransfer.files.length === 1 ? e.dataTransfer.files[0] : undefined)
         }}>
-        <strong className="text-primary block break-all">{model?.name || 'Choose or drop a 3D file'}</strong>
+        <UploadCloud size={30}/><strong className="block break-all">{model?.name || 'Choose or drop a 3D file'}</strong>
         <span className="block mt-1 text-muted-foreground">STL, OBJ or STEP · 100 MB max · Analysed on this device</span>
-        <input type="file" accept=".stl,.obj,.step,.stp" className="sr-only" onChange={e => {
+        <input ref={inputRef} type="file" accept=".stl,.obj,.step,.stp" className="sr-only" onChange={e => {
           select(e.target.files?.[0])
           e.target.value = ''
         }}/>
       </label>
+      {!model && !message.startsWith('Reading') && <button className="sample-button" type="button" onClick={() => select(samplePart())}>Try a sample model ↗</button>}
       {message && <p role="status">{message}</p>}
       {model && <>
+        {model.positions && <Viewer positions={model.positions} color={color}/>}
+        {model.cad && <p>STEP preview in millimetres. Volume is approximated from the triangulated surface.</p>}
         {model.notice && <p role="status" className="text-muted-foreground">{model.notice}</p>}
         {!model.volume && <p>Continue without volume for a quote, or enter a verified CAD volume for an instant estimate.</p>}
         {model.dimensions ? <>
           <label>File units
-            <select className="bg-card border p-2 ml-3 rounded" value={scale} onChange={e => {reset(); setScale(Number(e.target.value))}}>
+            <select disabled={model.cad} className="bg-card border p-2 ml-3 rounded" value={scale} onChange={e => {reset(); setScale(Number(e.target.value))}}>
               <option value="1">mm</option><option value="10">cm</option><option value="25.4">inches</option><option value="1000">metres</option>
             </select>
           </label>
@@ -87,7 +95,7 @@ export default function ModelInput({ onChange }: { onChange: (selection: Selecte
           {model.volume ? 'I confirm the model size and solid volume' : 'I verified this solid volume in CAD'}
         </label>}
         {!model.volume && !needsQuote && volume <= 0 && <p>Enter a positive volume or clear the field to continue without pricing.</p>}
-        {volume > 1000000 && <p>Check units. Models above 1 m³ need a manual quote.</p>}
+        {volume > 1000000 && <p>Check units. Models above 1 m³ need a manual quote. <button type="button" className="underline" onClick={() => onChange({ name: model.name, volume: null })}>Continue without pricing</button></p>}
       </>}
     </section>
   )

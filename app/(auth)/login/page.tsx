@@ -1,5 +1,4 @@
 'use client'
-import Brand from '@/app/brand'
 import { useState } from 'react'
 import { authenticate } from '../actions'
 import { useRouter } from 'next/navigation'
@@ -34,14 +33,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background grid-bg flex items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="mb-6"><Brand /></div>
-          <h1 className="text-2xl font-bold">Welcome back</h1>
+        <div className="mb-8">
+          <h1 className="text-4xl font-semibold tracking-tighter">Welcome back</h1>
           <p className="text-muted-foreground mt-1">Sign in to your account</p>
         </div>
-        <div className="bg-card border border-border rounded-2xl p-8">
+        <div className="bg-card">
           <form onSubmit={handleLogin} className="space-y-4">
             {notice && <p role="status" className="text-primary text-sm">{notice}</p>}
             {error && (
@@ -50,9 +47,9 @@ export default function LoginPage() {
               </div>
             )}
             <div>
-              <label className="text-sm font-medium mb-1.5 block">Email</label>
+              <label className="text-sm font-medium mb-1.5 block" htmlFor="email">Email</label>
               <input
-                type="email"
+                id="email" type="email" autoComplete="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="you@example.com"
@@ -61,9 +58,9 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium mb-1.5 block">Password</label>
+              <label className="text-sm font-medium mb-1.5 block" htmlFor="password">Password</label>
               <input
-                type="password"
+                id="password" type="password" autoComplete="current-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -85,6 +82,5 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-    </div>
   )
 }

@@ -2,135 +2,190 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useState } from 'react'
-import { ArrowUpRight, ArrowDown, Box, Layers, SlidersHorizontal, Truck, Menu, X, Plus, Minus, Scan } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowUpRight, ArrowRight, ArrowLeft, Upload, Menu, X, Plus, Minus, LockKeyhole, Play, Layers3, Scan, FileDown, ChevronDown } from 'lucide-react'
 import { FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
-import QuoteReview from '@/app/quote-review'
+import QuoteReview from './quote-review'
 import ModelInput, { type SelectedModel } from './model-input'
 import Brand from './brand'
-import styles from './studio.module.css'
+import { Briefs } from './briefs'
+import s from './studio.module.css'
 
-const colors = [
-  { name: 'Volt', color: '#c0ff18', filter: 'none' },
-  { name: 'Orange', color: '#ff7333', filter: 'hue-rotate(-55deg) saturate(1.6) brightness(.85)' },
-  { name: 'Blue', color: '#6c99ff', filter: 'hue-rotate(146deg) brightness(.83)' },
-  { name: 'Pearl', color: '#efefeb', filter: 'grayscale(1)' },
-]
-const steps = [
-  { icon: Box, title: 'Choose a model', detail: 'STL, OBJ or STEP up to 100 MB' },
-  { icon: Layers, title: 'Pick a material', detail: 'Six options from PLA to nylon' },
-  { icon: SlidersHorizontal, title: 'Set the finish', detail: 'Choose texture, colour and infill' },
-  { icon: Truck, title: 'Track your print', detail: 'Follow each stage in your dashboard' },
+const parts = [
+  { name: 'Turbine impeller', image: '/impeller.webp', material: 'PETG', use: 'Flow testing', color: '#ff5512' },
+  { name: 'Helix vase', image: '/part-0.webp', material: 'PLA', use: 'Product design', color: '#2440d9' },
+  { name: 'Lattice slip-on', image: '/part-1.webp', material: 'TPU', use: 'Flexible prototypes', color: '#e2d7bf' },
+  { name: 'Motor bracket', image: '/part-2.webp', material: 'ABS', use: 'Functional parts', color: '#343638' },
+  { name: 'Spur gear', image: '/part-3.webp', material: 'NYLON', use: 'Mechanical parts', color: '#ff5512' },
 ]
 const materials: Record<string, string> = {
-  PLA: 'A good starting point for concept models and display pieces.',
-  ABS: 'Heat-resistant plastic for housings and functional prototypes.',
-  RESIN: 'Fine details for miniatures and intricate surfaces.',
-  PETG: 'Tough and moisture-resistant for brackets and enclosures.',
-  TPU: 'Flexible, rubber-like material for grips and bumpers.',
-  NYLON: 'Wear-resistant material for moving parts and gears.',
+  PLA: 'An economical choice for design models, visual prototypes and decorative pieces. Keep away from high heat.',
+  PETG: 'Tough and moisture resistant. A good fit for enclosures, brackets and everyday parts.',
+  ABS: 'Heat-resistant plastic for rigid housings and functional prototypes.',
+  TPU: 'A flexible, rubber-like material for grips, soft feet and impact protection.',
+  NYLON: 'Wear-resistant plastic for moving parts, hinges and gears.',
+  RESIN: 'Captures intricate surfaces and small details in miniatures and presentation models.',
 }
-const links = [['How it works', '#process'], ['Materials', '#materials'], ['Pricing', '#pricing']]
+const colors = {Orange:'#ff5512', Cobalt:'#2440d9', Sand:'#e2d7bf', Carbon:'#343638', Sage:'#76947a', White:'#ffffff'}
+const links = [['Print studio','#pricing'], ['Materials','#materials'], ['How it works','#process'], ['FAQ','#faq']]
+const steps = [
+  [Scan, 'Inspect your file', 'Drop in a model or try the sample. Rotate it and move the section slider to inspect the geometry.'],
+  [Layers3, 'Configure your part', 'Compare materials, pick a surface finish and adjust infill and quantity. Check the dimensions before pricing.'],
+  [FileDown, 'Save your print brief', 'Download the specifications and share them with your model for a final quote. Your original file stays on your device.'],
+] as const
+const faqs = [
+  ['What files can I use?', 'Upload one STL, OBJ, STEP or STP file up to 100 MB. Simplify very detailed models to 500,000 triangles or fewer. For assemblies, export each printable part separately.'],
+  ['How is my estimate calculated?', 'The estimate includes a ₹50 setup fee plus a volume-based material charge adjusted for infill, finish and quantity. We approximate the outer walls as 20% of solid volume. Resin is priced as solid. Supports, finishing labour and shipping can affect the final quote.'],
+  ['What if I don’t know the volume?', 'Choose Review without volume. You can configure your print and save the specifications without a price. If you have a CAD measurement, enter the solid volume in cm³ instead.'],
+  ['Does uploading my model place an order?', 'No. The studio runs locally in your browser. It does not send your model or place an order. Download the print details and keep them with your model for a quote.'],
+]
 
 export default function LandingPage() {
+  const input = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
-  const [sample, setSample] = useState(colors[0])
+  const [index, setIndex] = useState(0)
+  const part = parts[index]
   const [material, setMaterial] = useState('PLA')
+  const [color, setColor] = useState(colors.Orange)
   const [finish, setFinish] = useState('STANDARD')
   const [quantity, setQuantity] = useState(1)
   const [infill, setInfill] = useState(20)
   const [selection, setSelection] = useState<SelectedModel | null>(null)
-  const volume = selection?.volume ?? null
   const [reviewing, setReviewing] = useState(false)
-  const estimate = !reviewing || volume === null ? null : calculateEstimate({ material, finish, infill, quantity, volumeCm3: volume })
+  const volume = selection?.volume
+  const price = (type: string) => volume ? calculateEstimate({material:type, finish, infill, quantity, volumeCm3:volume}) : null
+  const estimate = reviewing ? price(material) : null
+  const colorName = Object.keys(colors).find(name => colors[name as keyof typeof colors] === color)
 
   return (
-    <main className={styles.studio}>
-      <header className={styles.header}>
-        <Brand />
-        <nav id="navigation" className={open ? styles.open : ''}>
-          {links.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
-        </nav>
-        <div className="flex items-center gap-5 text-sm font-medium">
-          <Link href="/login">Sign in</Link>
-          <Link className={styles.signup} href="/register">Get started <ArrowUpRight size={17}/></Link>
-          <button className={styles.menu} aria-label="Toggle navigation" aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>
-            {open ? <X/> : <Menu/>}
-          </button>
+    <main className={s.studio} id="top">
+      <header className={s.header}>
+        <div className={s.wrap}>
+          <Brand/>
+          <nav id="navigation" className={open ? s.open : ''}>
+            {links.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
+          </nav>
+          <div className={s.account}>
+            <Link href="/login">Sign in</Link>
+            <a href="#pricing" className={s.dark}>Get a quote <ArrowUpRight size={17}/></a>
+            <button className={s.menu} aria-label="Toggle navigation" aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>
+              {open ? <X/> : <Menu/>}
+            </button>
+          </div>
         </div>
       </header>
-
-      <section className={styles.hero}>
-        <div>
-          <p className={styles.kicker}><span/> On-demand 3D printing</p>
-          <h1>Your vision.<br/><em>3D printed.</em></h1>
-          <p className={styles.intro}>Turn your 3D files into real parts. Choose your material, get an instant estimate and track your print from start to finish.</p>
-          <div className={styles.actions}>
-            <a href="#pricing">Get an estimate <ArrowUpRight size={20}/></a>
-            <a href="#process">How it works <ArrowDown size={17}/></a>
-          </div>
-        </div>
-        <figure className={styles.stage}>
-          <div className={styles.frame}>
-            <Plus/><Plus/><Plus/><Plus/>
-            <Image priority unoptimized width={1254} height={1254} src="/gyroid.webp" alt={sample.name + ' gyroid lattice cube'} style={{filter: sample.filter}}/>
-          </div>
-          <figcaption>
-            <span><Scan size={17}/> Gyroid cube</span>
-            <div role="group" aria-label="Preview colour">
-              {colors.map(c => <button key={c.name} aria-label={c.name} title={c.name} aria-pressed={sample === c} onClick={() => setSample(c)}><i style={{background: c.color}}/></button>)}
+      <section className={s.hero}>
+        <div className={s.wrap}>
+          <div className={s.copy}>
+            <p className={s.eyebrow}>On-demand manufacturing</p>
+            <h1>Precision<br/>3D printing<span>.</span></h1>
+            <p className={s.intro}>From your first prototype to functional parts. Preview your model, compare materials and get a print estimate in minutes.</p>
+            <div className={s.actions}>
+              <button className={s.orange} onClick={() => {
+                document.getElementById('pricing')?.scrollIntoView()
+                input.current?.click()
+              }}><Upload size={19}/> Upload 3D file</button>
+              <a href="#process"><Play size={16} fill="currentColor"/> How it works</a>
             </div>
-          </figcaption>
-        </figure>
+            <p className={s.formats}><LockKeyhole size={14}/> STL, OBJ, STEP <span/> Up to 100 MB</p>
+          </div>
+          <figure className={s.showcase} aria-label="Example prints">
+            <div className={s.stage}>
+              <div className={s.dial}/>
+              <Image key={part.name} priority={index===0} unoptimized src={part.image} width={index===0?1536:627} height={index===0?1024:627}
+                className={index===0?s.wheel:s.sample} alt={part.name + ' print concept'}/>
+              <div className={s.callout}><i/>{part.material}</div>
+            </div>
+            <figcaption className={s.controls}>
+              <button aria-label="Previous print" onClick={() => setIndex((index+parts.length-1)%parts.length)}><ArrowLeft size={18}/></button>
+              <span aria-live="polite"><small>0{index+1} / 05</small>{part.name}</span>
+              <button aria-label="Next print" onClick={() => setIndex((index+1)%parts.length)}><ArrowRight size={18}/></button>
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
-      <ol id="process" className={styles.steps}>
-        {steps.map(({icon: Icon, title, detail}) => (
-          <li key={title}><Icon size={28} strokeWidth={1.6}/><div><strong>{title}</strong><p>{detail}</p></div></li>
-        ))}
-      </ol>
-
-      <section id="pricing" className={styles.pricing}>
-        <div id="materials">
-          <p className={styles.kicker}><span/> Material guide</p>
-          <h2>Price your print.</h2>
-          <div className={styles.choices}>
-            {Object.keys(materials).map(m => <button key={m} aria-pressed={material === m} onClick={() => setMaterial(m)}>{m}</button>)}
-          </div>
-          <p aria-live="polite">{materials[material]}</p>
+      <section className={s.wrap + ' ' + s.gallery} id="materials">
+        <div className={s.heading}>
+          <h2>Explore materials<span>.</span></h2>
+          <a href="#pricing">Compare all 6 <ArrowUpRight size={17}/></a>
         </div>
-        <div className={styles.panel}>
-          <ModelInput onChange={value => { setSelection(value); setReviewing(false) }}/>
-          <div className="mt-5">Material <strong>{material}</strong></div>
-          {material !== 'RESIN' ? <label>Infill {infill}%
-            <input type="range" min="10" max="100" step="5" value={infill} onChange={e => setInfill(Number(e.target.value))}/>
-          </label> : <p>Resin is estimated as solid.</p>}
-          <label>Finish
-            <select value={finish} onChange={e => setFinish(e.target.value)}>
-              {Object.keys(FINISH_MULTIPLIERS).map(f => <option key={f} value={f}>{f[0] + f.slice(1).toLowerCase()}</option>)}
-            </select>
-          </label>
-          <div>Quantity
-            <div className="flex gap-4 items-center">
-              <button aria-label="Decrease quantity" disabled={quantity === 1} onClick={() => setQuantity(quantity - 1)}><Minus size={16}/></button>
-              {quantity}
-              <button aria-label="Increase quantity" disabled={quantity >= 1000} onClick={() => setQuantity(quantity + 1)}><Plus size={16}/></button>
-            </div>
-          </div>
-          {!selection ? <p>Choose a model and confirm any measured volume to continue.</p> : !reviewing ? (
-            <button className="w-full text-primary font-semibold" onClick={() => setReviewing(true)}>
-              {volume === null ? 'Review without volume →' : 'Calculate estimate'}
-            </button>
-          ) : estimate === null ? (
-            <QuoteReview file={selection.name} {...{ material, finish, quantity, infill }}/>
-          ) : <>
-            <div>Estimated total <output>{formatCurrency(estimate)}</output></div>
-            <p>Indicative only. Includes ₹50 setup and approximate material usage. Supports, shipping and final review may change the quote.</p>
-          </>}
-          {selection && reviewing && <Link href="/register">Create an account <ArrowUpRight size={18}/></Link>}
+        <div className={s.tiles}>
+          {parts.slice(1).map(item => (
+            <a key={item.name} href="#pricing" onClick={() => {setColor(item.color); setMaterial(item.material)}}>
+              <div><Image unoptimized src={item.image} width={627} height={627} alt={item.name}/><ArrowUpRight size={32}/></div>
+              <h3>{item.material}</h3>
+              <p>{item.use}</p>
+            </a>
+          ))}
         </div>
       </section>
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><Brand/><Link href="/dashboard">My dashboard ↗</Link></footer>
+
+      <section id="pricing" className={s.pricing}>
+        <div className={s.wrap}>
+          <p className={s.eyebrow}>Print studio</p>
+          <h2>Build your estimate<span>.</span></h2>
+          <div className={s.workbench}>
+            <div className={s.file}>
+              <ModelInput inputRef={input} color={color} onChange={value => {setSelection(value);setReviewing(false)}}/>
+              <p className={s.privacy}><LockKeyhole size={15}/> Your model stays on this device.</p>
+            </div>
+            <div className={s.panel}>
+              <h3>Material</h3>
+              <div className={s.choices}>
+                {Object.keys(materials).map(m => (
+                  <button key={m} aria-pressed={material === m} onClick={() => setMaterial(m)}>
+                    {m}{reviewing && volume && <small>{formatCurrency(price(m)!)}</small>}
+                  </button>
+                ))}
+              </div>
+              <p aria-live="polite">{materials[material]}</p>
+              <div className={s.row}>Colour
+                <div className={s.swatches}>{Object.entries(colors).map(([name,hex]) =>
+                  <button key={name} aria-label={name} title={name} aria-pressed={hex===color} style={{background:hex}} onClick={() => setColor(hex)}/>
+                )}</div>
+              </div>
+              <label className={s.row}>Finish
+                <select value={finish} onChange={e => setFinish(e.target.value)}>
+                  {Object.keys(FINISH_MULTIPLIERS).map(f => <option key={f} value={f}>{f[0]+f.slice(1).toLowerCase()}</option>)}
+                </select>
+              </label>
+              {material !== 'RESIN' ? <label className={s.row}>Infill {infill}%
+                <input type="range" min="10" max="100" step="5" value={infill} onChange={e => setInfill(+e.target.value)}/>
+              </label> : <p>Resin is estimated as solid.</p>}
+              <div className={s.row}>Quantity
+                <div className={s.counter}>
+                  <button aria-label="Decrease quantity" disabled={quantity === 1} onClick={() => setQuantity(quantity - 1)}><Minus size={16}/></button>
+                  {quantity}
+                  <button aria-label="Increase quantity" disabled={quantity >= 1000} onClick={() => setQuantity(quantity + 1)}><Plus size={16}/></button>
+                </div>
+              </div>
+              {!selection ? <p>Choose a model and confirm any measured volume to continue.</p> : !reviewing ? (
+                <button className={s.orange} onClick={() => setReviewing(true)}>
+                  {volume === null ? 'Review without volume' : 'Calculate estimate'} <ArrowRight size={18}/>
+                </button>
+              ) : <>
+                {estimate !== null && <div className={s.total}>Estimated total <output>{formatCurrency(estimate)}</output></div>}
+                <QuoteReview file={selection.name} {...{material,finish,quantity,infill,estimate,volume}} color={colorName}/>
+              </>}
+            </div>
+          </div>
+          <div className="mt-5 empty:hidden"><Briefs hideEmpty/></div>
+        </div>
+      </section>
+      <section id="process" className={s.wrap + ' ' + s.process}>
+        <h2>How it works<span>.</span></h2>
+        <ol>{steps.map(([Icon,title,detail],i) => (
+          <li key={title}><div><Icon size={28} strokeWidth={1.6}/>0{i+1}</div><h3>{title}</h3><p>{detail}</p></li>
+        ))}</ol>
+      </section>
+      <section id="faq" className={s.wrap + ' ' + s.faq}>
+        <h2>FAQs<span>.</span></h2>
+        <div>{faqs.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}</div>
+      </section>
+      <footer className={s.footer}>
+        <div className={s.wrap}><Brand/><Link href="/dashboard">My dashboard ↗</Link><a href="#top">Back to top ↑</a></div>
+      </footer>
     </main>
   )
 }
