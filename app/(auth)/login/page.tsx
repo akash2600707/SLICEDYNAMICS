@@ -1,4 +1,5 @@
 'use client'
+import Brand from '@/app/brand'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -30,12 +31,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-background grid-bg flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-primary/20 border border-primary/40 flex items-center justify-center">
-              <span className="text-primary font-bold">SD</span>
-            </div>
-            <span className="font-bold text-xl">SLICE<span className="text-primary">DYNAMICS</span></span>
-          </Link>
+          <div className="mb-6"><Brand /></div>
           <h1 className="text-2xl font-bold">Welcome back</h1>
           <p className="text-muted-foreground mt-1">Sign in to your account</p>
         </div>
