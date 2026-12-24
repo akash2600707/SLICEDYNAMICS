@@ -55,6 +55,19 @@ function QuoteThread({ order, admin }: { order: PrintOrder, admin: boolean }) {
         {{pending:'Awaiting approval',approved:'Approved',changes:'Changes requested'}[v.decision]} {v.responded && formatDate(v.responded)}</p>
       {v.feedback && <p className="whitespace-pre-wrap">Client · {v.feedback}</p>}
     </div>)}
+    {!admin && order.online && order.status === 'QUOTE_SENT' && latest?.decision === 'approved' &&
+      <button className="bg-primary text-white font-semibold rounded-xl p-3" disabled={busy} onClick={async()=>{
+        if (!order.locked && !confirm('Opening payment locks this quote until the payment link is paid, cancelled or expired. Continue?')) return
+        setBusy(true)
+        try {
+          const response = await fetch('/api/payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:order.id})})
+          if (!response.ok) throw new Error()
+          const result = await response.json()
+          if (result.url) window.location.assign(result.url)
+          else router.refresh()
+        } catch { alert('Unable to confirm payment. Refresh the order and check with staff before retrying.') }
+        finally { setBusy(false) }
+      }}>{order.locked ? 'Check or resume payment' : 'Pay in full with Razorpay'}</button>}
     {latest && admin && order.status === 'QUOTE_SENT' &&
       <a className="inline-block underline" href={'mailto:'+order.user.email+'?subject='+encodeURIComponent('SliceDynamics quote #'+order.orderNumber)+'&body='+encodeURIComponent('Quote '+order.history.length+' · '+formatCurrency(latest.price)+'\n'+latest.message+'\nSign in to your SliceDynamics client portal to review this quote.')}>Draft quote email ↗</a>}
     {!admin && order.status === 'QUOTE_SENT' && latest?.decision === 'pending' &&
@@ -96,6 +109,7 @@ function Controls({ order }: { order: PrintOrder }) {
     } catch { setError('Check the queue before retrying.') }
     finally { setBusy(false) }
   }
+  if (order.locked && order.status === 'QUOTE_SENT') return <p>Razorpay checkout open. Cancel the link in Razorpay before revising this quote.</p>
   if (!choices.length) return null
   return <fieldset disabled={busy} className="flex flex-wrap gap-3 items-center text-sm font-semibold pt-4 border-t">
     {choices.includes('QUOTE_SENT') && <textarea maxLength={1000} aria-label="Quote details" placeholder="Lead time, shipping, cost breakdown or revision notes" className="border p-3 rounded-lg w-full font-normal" value={message} onChange={e=>setMessage(e.target.value)}/>}
@@ -166,7 +180,7 @@ export default function OrderBoard({ orders, admin = false }: { orders: PrintOrd
             {admin ? <>
               <a className="block text-primary underline" href={'mailto:' + encodeURIComponent(o.user.email).replace('%40','@')}>Contact client</a>
               <Controls key={String(o.updatedAt)} order={o}/>
-            </> : <p className="border-t pt-4 font-medium">{o.status === 'QUOTE_SENT' && o.history.at(-1)?.decision !== 'approved' ? 'Review the latest quote before payment.' : hints[o.status]}</p>}
+            </> : <p className="border-t pt-4 font-medium">{o.status === 'QUOTE_SENT' && o.history.at(-1)?.decision !== 'approved' ? 'Review the latest quote before payment.' : o.online && o.status === 'QUOTE_SENT' ? 'Full payment required before printing.' : hints[o.status]}</p>}
           </div>
         </details>
       })}</div>}

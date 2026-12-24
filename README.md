@@ -112,3 +112,17 @@ types/
 ## Environment Variables
 
 See `.env.example` for all required variables.
+
+## Production rollout
+
+The admin Workshop panel stores machine availability, stock and costing inputs in a single versioned row under slice_private. It tries to initialize this table on the first authenticated staff visit. If your runtime database user lacks DDL privileges, run scripts/workshop.sql as a database owner and grant the app database role schema usage plus SELECT and UPDATE on the table. Do not expose this schema via the Data API. Open Workshop before starting the first print. Only one job may be printing at a time.
+
+Enter filament purchase price per kg, available grams, machine cost per hour, batch overhead and desired gross margin. Import text G-code with PrusaSlicer or OrcaSlicer time and filament comments, or enter batch totals manually. Review all values against the slicer. The tool reads metadata locally and never sends commands to a printer. Stock counts are managed manually. Transfer the reviewed price to the quote editor and include delivery and any tax in the approved total.
+
+### Hosted Razorpay payments
+
+Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET and HTTPS NEXT_PUBLIC_APP_URL on the server. Configure a Razorpay webhook at /api/payment with the matching webhook secret for payment_link.paid, payment_link.cancelled and payment_link.expired. Redeploy after configuration changes. Use test keys on staging and live keys only on production. Never pair a production database with test payments.
+
+After approval, the client can open a full-amount payment link. Checkout locks revisions and offline payment entry. A verified webhook or the client's Check or resume payment button reconciles the linked INR total with Razorpay. A browser redirect alone never confirms payment. To release a link cancel it in Razorpay and confirm webhook delivery. If creation fails, retry with the same server-generated reference after checking provider credentials. Investigate any unresolved reservations in the provider dashboard before taking money offline.
+
+Before accepting orders, verify a distinct client and staff session, private upload, revision, approval, payment, invoice and receipt delivery, then workshop and fulfilment on your actual deployment. Verify webhook retries and cancellations on staging. Reconcile refunds or disputes manually in Razorpay.

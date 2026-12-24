@@ -14,10 +14,11 @@ export type Revision = z.infer<typeof entry>
 // of revisions may leave the server.
 const envelope = z.object({
   format: z.literal('slice-quotes-v1'),
+  paymentRef: z.string().uuid().optional(),
   privateNotes: z.string().nullable(),
   revisions: z.array(entry),
 })
-export function readQuotes(notes: string | null) {
+export function readQuotes(notes: string | null): z.infer<typeof envelope> {
   if (notes) {
     try { return envelope.parse(JSON.parse(notes)) } catch {}
   }

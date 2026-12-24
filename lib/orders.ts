@@ -1,3 +1,4 @@
+import { online } from './payments'
 import { readQuotes } from './revisions'
 import type { User } from '@supabase/supabase-js'
 import { prisma } from './prisma'
@@ -19,6 +20,7 @@ export async function listOrders(user: User) {
   if (!rows) return null
   return rows.map(({quote, ...row}) => ({
     ...row,
+    online: online(), locked: !!readQuotes(quote?.adminNotes ?? null).paymentRef,
     quote: quote && { confirmedPrice: quote.confirmedPrice, estimatedPrice: quote.estimatedPrice, currency: quote.currency },
     history: readQuotes(quote?.adminNotes ?? null).revisions,
   }))

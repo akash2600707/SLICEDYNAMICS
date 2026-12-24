@@ -1,3 +1,4 @@
+import Workshop from '@/app/workshop'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { isAdmin, stage } from '@/lib/portal'
@@ -29,7 +30,7 @@ export default async function AdminDashboard() {
           </div>
         </div>
       </div>
-      <div className="max-w-6xl mx-auto px-5 -mt-14"><OrderBoard orders={orders} admin/></div>
+      <div className="max-w-6xl mx-auto px-5 -mt-14"><OrderBoard orders={orders} admin/><Workshop printing={orders?.filter(o=>o.status==='PRINTING').length ?? 0}/></div>
     </main>
   </>
 }

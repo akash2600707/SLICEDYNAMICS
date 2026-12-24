@@ -58,8 +58,13 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const saved = await prisma.$transaction(async tx => {
+      if (to === 'PRINTING') {
+        const [machine] = await tx.$queryRaw<{mode:string}[]>`SELECT settings->>'mode' AS mode FROM slice_private.workshop WHERE id=1 FOR UPDATE`
+        if (!machine || (machine.mode && machine.mode !== 'Available') || await tx.order.count({where:{status:'PRINTING'}})) return 'busy'
+      }
       const current = await tx.quote.findUnique({ where: { orderId: id } })
       const record = readQuotes(current?.adminNotes ?? null)
+      if (from === 'QUOTE_SENT' && record.paymentRef) return false
       if (to === 'PAID' && !approved(record.revisions, current?.confirmedPrice ?? null)) return false
       const result = await tx.order.updateMany({
         where: { id, updatedAt: new Date(data.data.version), status: from, ...(to === 'PAID' && {
@@ -82,6 +87,7 @@ export async function PATCH(req: NextRequest) {
       })
       return true
     })
+    if (saved === 'busy') return failure('Printer busy or unavailable. Check the workshop.',409)
     return saved ? NextResponse.json({ status: to, email: to === 'QUOTE_SENT' || to === 'PAID' ? await notifyClient(id) : undefined }) : failure('Order changed. Refresh the queue.', 409)
   } catch {
     return failure('Could not update this order. Refresh and try again.', 503)
