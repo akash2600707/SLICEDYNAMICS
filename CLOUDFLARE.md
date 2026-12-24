@@ -10,7 +10,9 @@ Use Workers Builds with the GitHub branch `cloudflare-staging` for the public st
 | Deploy command | npx wrangler deploy |
 | Build variable NODE_VERSION | 22.22.0 |
 | Build variable NPM_CONFIG_LEGACY_PEER_DEPS | true |
-| Build variable PORTAL_ORIGIN | Current working HTTPS portal URL, with no path |
+| Build variable PORTAL_ORIGIN | HTTPS portal URL without a path. Defaults to the GitHub homepage https://slicedynamics.vercel.app |
+
+Both npm run build and npm run build:cloudflare build the static Worker on this branch. Vercel uses next build directly.
 
 Verify the portal URL directly before using it. It must not be the Worker URL. No database keys, service role, Razorpay or Resend credentials belong on this static deployment. Keep production DNS and payment webhooks unchanged. Do not use a non-commercial hosting plan for commercial traffic.
 

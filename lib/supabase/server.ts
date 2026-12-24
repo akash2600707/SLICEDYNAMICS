@@ -3,8 +3,9 @@ import { createServerClient, type SetAllCookies } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
 export function createClient(request?: typeof fetch) {
-  const { url, key } = authConfig()
+  // Let Next detect request-bound routes before accessing runtime credentials.
   const cookieStore = cookies()
+  const { url, key } = authConfig()
   return createServerClient(
     url, key,
     {

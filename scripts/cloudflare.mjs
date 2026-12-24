@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const origin = new URL(process.env.PORTAL_ORIGIN || '')
+const origin = new URL(process.env.PORTAL_ORIGIN?.trim() || 'https://slicedynamics.vercel.app')
 if (origin.protocol !== 'https:' || origin.href !== origin.origin + '/' || origin.username || origin.password) {
   throw Error('Set PORTAL_ORIGIN to the existing HTTPS portal origin without a path.')
 }
