@@ -4,7 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { ArrowUpRight, ArrowDown, Box, Layers, SlidersHorizontal, Truck, Menu, X, Plus, Minus, Scan } from 'lucide-react'
-import { MATERIAL_RATES, FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
+import { FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
+import ModelInput from './model-input'
 import Brand from './brand'
 import styles from './studio.module.css'
 
@@ -36,11 +37,10 @@ export default function LandingPage() {
   const [material, setMaterial] = useState('PLA')
   const [finish, setFinish] = useState('STANDARD')
   const [quantity, setQuantity] = useState(1)
-  const estimate = calculateEstimate({
-    materialRate: MATERIAL_RATES[material],
-    finishMultiplier: FINISH_MULTIPLIERS[finish],
-    quantity,
-  })
+  const [infill, setInfill] = useState(20)
+  const [volume, setVolume] = useState<number | null>(null)
+  const [showPrice, setShowPrice] = useState(false)
+  const estimate = !showPrice || volume === null ? null : calculateEstimate({ material, finish, infill, quantity, volumeCm3: volume })
 
   return (
     <main className={styles.studio}>
@@ -98,6 +98,11 @@ export default function LandingPage() {
           <p aria-live="polite">{materials[material]}</p>
         </div>
         <div className={styles.panel}>
+          <ModelInput onChange={value => { setVolume(value); setShowPrice(false) }}/>
+          <div className="mt-5">Material <strong>{material}</strong></div>
+          {material !== 'RESIN' ? <label>Infill {infill}%
+            <input type="range" min="10" max="100" step="5" value={infill} onChange={e => setInfill(Number(e.target.value))}/>
+          </label> : <p>Resin is estimated as solid.</p>}
           <label>Finish
             <select value={finish} onChange={e => setFinish(e.target.value)}>
               {Object.keys(FINISH_MULTIPLIERS).map(f => <option key={f} value={f}>{f[0] + f.slice(1).toLowerCase()}</option>)}
@@ -107,12 +112,16 @@ export default function LandingPage() {
             <div className="flex gap-4 items-center">
               <button aria-label="Decrease quantity" disabled={quantity === 1} onClick={() => setQuantity(quantity - 1)}><Minus size={16}/></button>
               {quantity}
-              <button aria-label="Increase quantity" onClick={() => setQuantity(quantity + 1)}><Plus size={16}/></button>
+              <button aria-label="Increase quantity" disabled={quantity >= 1000} onClick={() => setQuantity(quantity + 1)}><Plus size={16}/></button>
             </div>
           </div>
-          <div>Estimated total <output>{formatCurrency(estimate)}</output></div>
-          <p>Includes a ₹50 base fee. The final quote depends on your model and print requirements.</p>
-          <Link href="/register">Create an account <ArrowUpRight size={18}/></Link>
+          {volume === null ? <p>Choose a file and confirm its volume to see a price.</p> : estimate === null ? (
+            <button className="w-full text-primary font-semibold" onClick={() => setShowPrice(true)}>Calculate estimate</button>
+          ) : <>
+            <div>Estimated total <output>{formatCurrency(estimate)}</output></div>
+            <p>Indicative only. Includes ₹50 setup and approximate material usage. Supports, shipping and final review may change the quote.</p>
+          </>}
+          {estimate !== null && <Link href="/register">Create an account <ArrowUpRight size={18}/></Link>}
         </div>
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><Brand/><Link href="/dashboard">My dashboard ↗</Link></footer>

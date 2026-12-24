@@ -26,24 +26,6 @@ export function formatFileSize(bytes: number) {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
-// Instant estimate calculation
-// Price = (volume_cm3 × material_rate × finish_multiplier × quantity) + base_fee
-export function calculateEstimate({
-  materialRate,
-  finishMultiplier,
-  quantity,
-  baseFee = 50,
-}: {
-  materialRate: number
-  finishMultiplier: number
-  quantity: number
-  baseFee?: number
-}) {
-  // volume is unknown until slicer — we use a base calculation for now
-  const basePrice = materialRate * finishMultiplier * quantity + baseFee
-  return Math.round(basePrice)
-}
-
 export const MATERIAL_RATES: Record<string, number> = {
   PLA: 150,
   ABS: 180,
@@ -82,4 +64,18 @@ export const ORDER_STATUS_COLORS: Record<string, string> = {
   SHIPPED: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
   DELIVERED: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
   CANCELLED: 'bg-red-500/20 text-red-400 border-red-500/30',
+}
+
+// Provisional calibration: the former per-unit rate covers 25 cm³ of
+// printed material. Approximate walls as 20% of the solid before infill.
+export function calculateEstimate({ material, finish, volumeCm3, infill, quantity }: {
+  material: string
+  finish: string
+  volumeCm3: number
+  infill: number
+  quantity: number
+}) {
+  const fraction = material === 'RESIN' ? 1 : 0.2 + 0.8 * infill / 100
+  const printedCm3 = volumeCm3 * fraction
+  return Math.round(50 + printedCm3 / 25 * MATERIAL_RATES[material] * FINISH_MULTIPLIERS[finish] * quantity)
 }

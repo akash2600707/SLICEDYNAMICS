@@ -95,3 +95,9 @@
   .actions { flex-wrap: wrap; }
   .header > a { font-size: 16px; }
 }
+
+.panel { min-width: 0; }
+.panel section label { display: block; margin: 0; }
+.panel section label:focus-within { outline: 1px solid var(--lime); }
+.panel input[type=range] { width: 48%; accent-color: var(--lime); }
+.panel input[type=checkbox] { accent-color: var(--lime); margin-right: 6px; }

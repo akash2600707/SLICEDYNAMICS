@@ -1,7 +1,7 @@
 'use client'
 import Brand from '@/app/brand'
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { authenticate } from '../actions'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -12,23 +12,25 @@ export default function RegisterPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
+  const [notice, setNotice] = useState('')
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError('')
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { name, role: 'CUSTOMER' } },
-    })
-    if (error) {
-      setError(error.message)
+    setNotice('')
+    try {
+      const result = await authenticate({ email, password, name })
+      if (result.error) setError(result.error)
+      else if (result.confirm) setNotice('Check your email to confirm your account, then sign in.')
+      else {
+        router.replace('/dashboard')
+        router.refresh()
+      }
+    } catch {
+      setError('Could not reach the site. Check your connection and retry.')
+    } finally {
       setLoading(false)
-    } else {
-      router.push('/dashboard')
-      router.refresh()
     }
   }
 
@@ -42,8 +44,9 @@ export default function RegisterPage() {
         </div>
         <div className="bg-card border border-border rounded-2xl p-8">
           <form onSubmit={handleRegister} className="space-y-4">
+            {notice && <p role="status" className="text-primary text-sm">{notice}</p>}
             {error && (
-              <div className="bg-destructive/10 border border-destructive/30 text-destructive text-sm px-4 py-3 rounded-lg">
+              <div role="alert" className="bg-destructive/10 border border-destructive/30 text-destructive text-sm px-4 py-3 rounded-lg">
                 {error}
               </div>
             )}

@@ -1,8 +1,8 @@
 'use client'
-import { useState, useCallback } from 'react'
-import { useDropzone } from 'react-dropzone'
+import { useState } from 'react'
+import ModelInput from '@/app/model-input'
 import Link from 'next/link'
-import { MATERIAL_RATES, FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
+import { FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
 import type { Material, Finish } from '@/types'
 
 const MATERIALS: { value: Material; label: string; desc: string }[] = [
@@ -24,7 +24,7 @@ const FINISHES: { value: Finish; label: string; desc: string }[] = [
 const COLORS = ['#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4']
 
 export default function NewOrderPage() {
-  const [file, setFile] = useState<File | null>(null)
+  const [volume, setVolume] = useState<number | null>(null)
   const [material, setMaterial] = useState<Material>('PLA')
   const [finish, setFinish] = useState<Finish>('STANDARD')
   const [color, setColor] = useState('#ffffff')
@@ -32,37 +32,7 @@ export default function NewOrderPage() {
   const [quantity, setQuantity] = useState(1)
   const [notes, setNotes] = useState('')
   const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [submitting, setSubmitting] = useState(false)
-
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    if (acceptedFiles[0]) {
-      setFile(acceptedFiles[0])
-      setStep(2)
-    }
-  }, [])
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: { 'application/octet-stream': ['.stl', '.obj', '.step', '.stp'] },
-    maxFiles: 1,
-    maxSize: 100 * 1024 * 1024, // 100MB
-  })
-
-  const estimate = calculateEstimate({
-    materialRate: MATERIAL_RATES[material],
-    finishMultiplier: FINISH_MULTIPLIERS[finish],
-    quantity,
-  })
-
-  async function handleSubmit() {
-    if (!file) return
-    setSubmitting(true)
-    // TODO: Week 2 — upload file to Supabase Storage + create order in DB
-    setTimeout(() => {
-      alert('Order submitted! Our team will review and send you a confirmed quote shortly.')
-      setSubmitting(false)
-    }, 1500)
-  }
+  const estimate = volume === null ? null : calculateEstimate({ material, finish, infill, quantity, volumeCm3: volume })
 
   return (
     <div className="min-h-screen bg-background">
@@ -86,7 +56,7 @@ export default function NewOrderPage() {
           {[
             { n: 1, label: 'Upload File' },
             { n: 2, label: 'Configure' },
-            { n: 3, label: 'Review & Submit' },
+            { n: 3, label: 'Review estimate' },
           ].map((s, i) => (
             <div key={s.n} className="flex items-center gap-3">
               <div className={`flex items-center gap-2 ${step >= s.n ? 'text-primary' : 'text-muted-foreground'}`}>
@@ -100,37 +70,13 @@ export default function NewOrderPage() {
           ))}
         </div>
 
-        {/* Step 1: Upload */}
-        {step === 1 && (
-          <div
-            {...getRootProps()}
-            className={`border-2 border-dashed rounded-2xl p-16 text-center cursor-pointer transition-colors ${
-              isDragActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
-            }`}
-          >
-            <input {...getInputProps()} />
-            <div className="text-5xl mb-4">📤</div>
-            <h3 className="text-lg font-semibold mb-2">Drop your 3D file here</h3>
-            <p className="text-muted-foreground text-sm mb-4">STL, OBJ, or STEP files up to 100MB</p>
-            <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-4 py-2 text-sm text-primary">
-              Browse Files
-            </div>
-          </div>
-        )}
-
-        {/* Step 2: Configure */}
+        <div hidden={step !== 1}>
+          <ModelInput onChange={setVolume}/>
+          <button disabled={!volume} onClick={() => setStep(2)} className="mt-6 bg-primary text-primary-foreground px-5 py-3 rounded-lg disabled:opacity-40">Configure print →</button>
+        </div>
         {step === 2 && (
           <div className="space-y-8">
-            {/* File info */}
-            <div className="bg-card border border-primary/20 rounded-xl p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-xl">📄</div>
-              <div className="flex-1 min-w-0">
-                <div className="font-medium text-sm truncate">{file?.name}</div>
-                <div className="text-xs text-muted-foreground">{file ? (file.size / 1024 / 1024).toFixed(2) + ' MB' : ''}</div>
-              </div>
-              <button onClick={() => { setFile(null); setStep(1) }} className="text-muted-foreground hover:text-foreground text-sm">Change</button>
-            </div>
-
+            <button onClick={() => setStep(1)} className="text-primary">← Change model · {volume} cm³</button>
             {/* Material */}
             <div>
               <label className="text-sm font-semibold mb-3 block">Material</label>
@@ -145,7 +91,7 @@ export default function NewOrderPage() {
                   >
                     <div className="font-semibold text-sm">{m.label}</div>
                     <div className="text-xs text-muted-foreground mt-0.5">{m.desc}</div>
-                    <div className="text-xs text-primary mt-1">₹{MATERIAL_RATES[m.value]}/unit base</div>
+
                   </button>
                 ))}
               </div>
@@ -189,10 +135,10 @@ export default function NewOrderPage() {
             {/* Infill + Quantity */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <label className="text-sm font-semibold mb-3 block">Infill: {infill}%</label>
+                <label className="text-sm font-semibold mb-3 block">Infill: {material === 'RESIN' ? 100 : infill}%</label>
                 <input
                   type="range" min={10} max={100} step={5}
-                  value={infill} onChange={e => setInfill(Number(e.target.value))}
+                  disabled={material === 'RESIN'} value={material === 'RESIN' ? 100 : infill} onChange={e => setInfill(Number(e.target.value))}
                   className="w-full accent-primary"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground mt-1">
@@ -204,7 +150,7 @@ export default function NewOrderPage() {
                 <div className="flex items-center gap-3">
                   <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 rounded-lg border border-border hover:border-primary/50 flex items-center justify-center">−</button>
                   <span className="text-lg font-bold w-8 text-center">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 rounded-lg border border-border hover:border-primary/50 flex items-center justify-center">+</button>
+                  <button onClick={() => setQuantity(Math.min(1000, quantity + 1))} className="w-8 h-8 rounded-lg border border-border hover:border-primary/50 flex items-center justify-center">+</button>
                 </div>
               </div>
             </div>
@@ -227,15 +173,15 @@ export default function NewOrderPage() {
         )}
 
         {/* Step 3: Review */}
-        {step === 3 && (
+        {step === 3 && estimate !== null && (
           <div className="space-y-6">
             <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
               <h3 className="font-semibold">Order Summary</h3>
               {[
-                { label: 'File', value: file?.name },
+                { label: 'Volume', value: volume + ' cm³' },
                 { label: 'Material', value: material },
                 { label: 'Finish', value: finish },
-                { label: 'Infill', value: `${infill}%` },
+                { label: 'Infill', value: `${material === 'RESIN' ? 100 : infill}%` },
                 { label: 'Quantity', value: quantity },
               ].map(row => (
                 <div key={row.label} className="flex justify-between text-sm">
@@ -252,7 +198,7 @@ export default function NewOrderPage() {
                   <div className="text-sm font-semibold text-primary mb-1">⚡ Instant Estimate</div>
                   <div className="text-3xl font-bold">{formatCurrency(estimate)}</div>
                   <div className="text-xs text-muted-foreground mt-2 max-w-xs">
-                    This is an auto-calculated estimate and <strong>not the final price</strong>. Our team will review your file for printability and complexity, then send you the confirmed quote.
+                    This is an auto-calculated estimate and <strong>not the final price</strong>. Includes ₹50 setup. File analysis is local. No order has been submitted.
                   </div>
                 </div>
                 <div className="text-3xl">⚡</div>
@@ -263,13 +209,7 @@ export default function NewOrderPage() {
               <button onClick={() => setStep(2)} className="flex-1 border border-border py-3 rounded-xl font-semibold text-sm hover:border-primary/50 transition-colors">
                 ← Edit
               </button>
-              <button
-                onClick={handleSubmit}
-                disabled={submitting}
-                className="flex-2 flex-1 bg-primary text-primary-foreground py-3 rounded-xl font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
-              >
-                {submitting ? 'Submitting...' : 'Submit for Review →'}
-              </button>
+              <Link className="flex-1 text-center py-3 text-primary" href="/dashboard">Dashboard</Link>
             </div>
           </div>
         )}
