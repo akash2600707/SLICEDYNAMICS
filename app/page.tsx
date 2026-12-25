@@ -105,10 +105,10 @@ export default function LandingPage() {
       </section>
 
       <div className={s.rail}><div className={s.wrap}>
-        <a href="#design" onClick={()=>document.getElementById('design')?.setAttribute('open','')}><b>01</b> CAD studio ↗</a>
-        <a href="#pricing"><b>02</b> Layer analysis ↗</a>
-        <a href="/dashboard"><b>03</b> My orders ↗</a>
-        <a href="/dashboard#partners"><b>04</b> Print with us ↗</a>
+        <a href="#design" onClick={()=>document.getElementById('design')?.setAttribute('open','')}><b>01</b> CAD studio <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="#pricing"><b>02</b> Layer analysis <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="/dashboard"><b>03</b> My orders <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="/dashboard#partners"><b>04</b> Print with us <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
       </div></div>
       <section id="pricing" className={s.pricing}>
         <div className={s.wrap}>
@@ -156,7 +156,7 @@ export default function LandingPage() {
               ) : <>
                 {estimate !== null && <div className={s.total}>Estimated total <output>{formatCurrency(estimate)}</output></div>}
                 <QuoteReview file={selection.name} {...{material,finish,quantity,infill,estimate,volume}} color={colorName}/>
-                <a className="block text-primary font-semibold" href="/new-order">Start a request in the client portal ↗</a>
+                <a className="block text-primary font-semibold" href="/new-order">Start a request in the client portal <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
               </>}
             </div>
           </div>
@@ -185,7 +185,7 @@ export default function LandingPage() {
             <p className="font-mono text-orange-400 text-xs tracking-widest mb-5">/// IN-HOUSE PRODUCTION</p>
             <h2 className="text-4xl tracking-tighter font-semibold">Neptune 4 Plus<span className="text-orange-500">.</span></h2>
             <p className="text-neutral-300 my-5 max-w-md">From a single prototype to small batches. Every request gets a manual review for fit, material and print orientation.</p>
-            <a className="inline-flex bg-white text-black rounded-xl px-5 py-3 font-semibold" href="/dashboard">Track my prints ↗</a>
+            <a className="inline-flex bg-white text-black rounded-xl px-5 py-3 font-semibold" href="/dashboard">Track my prints <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {['320 × 320 mm','385 mm','FDM','SLA'].map((value,i)=><div key={value} className="bg-neutral-900 rounded-xl border border-white/15 p-4 md:p-6">
@@ -206,7 +206,7 @@ export default function LandingPage() {
         <div>{faqs.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}</div>
       </section>
       <footer className={s.footer}>
-        <div className={s.wrap}><Brand/><a href="/dashboard">Client portal ↗</a><a href="/admin">Admin console ↗</a><a href="#top">Back to top ↑</a></div>
+        <div className={s.wrap}><Brand/><a href="/dashboard">Client portal <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a><a href="/admin">Admin console <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a><a href="#top">Back to top ↑</a></div>
       </footer>
     </main>
   )
