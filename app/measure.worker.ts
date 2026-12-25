@@ -31,6 +31,12 @@ async function readStep(bytes: ArrayBuffer) {
   return vertices
 }
 
+function reverse(points:Float32Array,i:number) {
+  for(let j=i*9;j<i*9+3;j++) {
+    const t=points[j]; points[j]=points[j+3]; points[j+3]=t
+  }
+}
+
 self.onmessage = async ({ data }: MessageEvent<File>) => {
   try {
     const bytes = await data.arrayBuffer()
@@ -38,8 +44,12 @@ self.onmessage = async ({ data }: MessageEvent<File>) => {
       const fallback = measure(data.name, bytes)
       try {
         const positions = await readStep(bytes)
-        const model = measure(data.name, bytes, undefined, positions)
-        self.postMessage({ ...model, positions, cad: true })
+        const packed = new Float32Array(positions.length)
+        let used=0
+        const model = measure(data.name, bytes, (a,b,c)=>{
+          packed.set(a,used); packed.set(b,used+3); packed.set(c,used+6); used+=9
+        }, positions, i=>reverse(packed,i))
+        self.postMessage({ ...model, positions:packed.slice(0,used), cad: true })
       } catch {
         self.postMessage(fallback)
       }
@@ -57,7 +67,7 @@ self.onmessage = async ({ data }: MessageEvent<File>) => {
       positions.set(b, size + 3)
       positions.set(c, size + 6)
       size += 9
-    })
+    }, undefined, i=>reverse(positions,i))
     self.postMessage({ ...model, positions: positions.slice(0, size) })
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : 'Unable to measure this model.' })

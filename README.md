@@ -126,3 +126,15 @@ Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET and HTTPS NEXT
 After approval, the client can open a full-amount payment link. Checkout locks revisions and offline payment entry. A verified webhook or the client's Check or resume payment button reconciles the linked INR total with Razorpay. A browser redirect alone never confirms payment. To release a link cancel it in Razorpay and confirm webhook delivery. If creation fails, retry with the same server-generated reference after checking provider credentials. Investigate any unresolved reservations in the provider dashboard before taking money offline.
 
 Before accepting orders, verify a distinct client and staff session, private upload, revision, approval, payment, invoice and receipt delivery, then workshop and fulfilment on your actual deployment. Verify webhook retries and cancellations on staging. Reconcile refunds or disputes manually in Razorpay.
+
+## Design and operations
+
+The public studio runs a local example matcher for materials and basic dimensions. Build a spacer, cylinder or rectangular solid, save OBJ, or inspect it in the estimate flow. Slices are plane intersections at layer midpoints, not instructions for a machine. The overhang overlay assumes the original Z axis and excludes bed faces. Geometry, units and supports still require review. No model is sent for AI inference.
+
+The signed-in new-order page offers text-only assistance through Cloudflare Workers AI when WORKERS_AI_ACCOUNT and WORKERS_AI_TOKEN are configured on the Next.js server. Restrict access and configure usage limits before enabling. Check proposed dimensions, material and suitability. Only validated parameters drive the built-in CAD templates.
+
+Staff can record costs for paid jobs. Gross profit includes only jobs with a recorded cost. Stock remains manually managed. Partner applications and capacity offers are available on the respective dashboards. Offers share anonymous specifications only. Staff must arrange fulfilment separately. No partner payments or file handoff are automated.
+
+For telemetry, point MOONRAKER_URL at an HTTPS proxy limited to GET /printer/objects/query behind Cloudflare Access. Set MOONRAKER_KEY and Access service credentials. Never expose the full printer API publicly. The app polls every 15 seconds while the admin page is open. It cannot start a heater or move a printer.
+
+Staff can register courier or pickup references at quality control. A trusted courier adapter may POST JSON to /api/dispatch containing id (internal order id), tracking, status (SHIPPED or DELIVERED) and timestamp (Unix milliseconds). Sign the exact body with HMAC-SHA256 using DISPATCH_SECRET and send the lowercase hex digest in x-slice-signature. Events expire after five minutes. Only QC to SHIPPED and SHIPPED to DELIVERED advance. This does not book couriers or buy labels.

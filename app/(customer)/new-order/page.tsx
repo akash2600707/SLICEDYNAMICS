@@ -118,7 +118,7 @@ export default function NewOrderPage() {
         </div>
 
         <div hidden={step !== 1}>
-          <ModelInput color={color} onChange={setSelection}/>
+          <ModelInput material={setMaterial} color={color} onChange={setSelection}/>
           <button disabled={!selection} onClick={() => setStep(2)} className="mt-6 bg-primary text-primary-foreground px-5 py-3 rounded-lg disabled:opacity-40">Configure print →</button>
         </div>
         {step === 2 && (

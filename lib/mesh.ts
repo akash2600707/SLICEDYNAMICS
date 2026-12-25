@@ -7,7 +7,7 @@ export type Model = {
 
 // Use each shared edge to determine the relative winding of its two faces.
 // Face IDs are one-based so their signs can encode direction.
-function orient(neighbours: number[], terms: number[]) {
+function orient(neighbours: number[], terms: number[], flip?: (i:number)=>void) {
   const signs = new Int8Array(terms.length)
   const stack: number[] = []
   let total = 0
@@ -44,12 +44,13 @@ function orient(neighbours: number[], terms: number[]) {
   }
   const volume = Math.abs(total) / 6
   if (!Number.isFinite(volume) || volume <= 0) return { notice: 'No reliable solid volume was found.' }
+  if (flip) signs.forEach((sign,i)=>{ if(sign*Math.sign(total)<0) flip(i) })
   return { volume, notice: repaired ? 'Reversed faces were aligned for this estimate. The original file is unchanged.' : undefined }
 }
 
 type EmitTriangle = (a: number[], b: number[], c: number[]) => void
 
-export function measure(name: string, bytes: ArrayBuffer, emit?: EmitTriangle, cad?: Float32Array): Model {
+export function measure(name: string, bytes: ArrayBuffer, emit?: EmitTriangle, cad?: Float32Array, flip?: (i:number)=>void): Model {
   const extension = name.split('.').pop()?.toLowerCase()
   const fail = (): never => { throw new Error('Cannot read this ' + extension?.toUpperCase() + ' file. Export the model again from CAD and retry.') }
   const view = new DataView(bytes)
@@ -154,7 +155,7 @@ export function measure(name: string, bytes: ArrayBuffer, emit?: EmitTriangle, c
   if (nonManifold) return { name, notice: 'More than two faces share an edge. Check for duplicate or intersecting faces.' }
   const open = neighbours.reduce((sum, link) => sum + Number(link === 0), 0)
   if (open) return { name, notice: `Found ${open} open edges. Close gaps in CAD and export again.` }
-  const result = orient(neighbours, terms)
+  const result = orient(neighbours, terms, flip)
   if (!result.volume) return { name, notice: result.notice }
   return { name, dimensions, ...result }
 }

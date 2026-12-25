@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { UploadCloud } from 'lucide-react'
+import DesignTools from './design-tools'
 import { printerFit } from '@/lib/revisions'
 import { samplePart } from '@/lib/sample'
 import type { Model } from '@/lib/mesh'
@@ -11,7 +12,7 @@ const Viewer = dynamic(() => import('./part-viewer'), { ssr: false, loading: () 
 // null = no valid selection. A selected file may still need a manual quote.
 export type SelectedModel = { source: File, name: string, volume: number | null }
 
-export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
+export default function ModelInput({ onChange, color = '#ff571b', material, inputRef }: { material?: React.ComponentProps<typeof DesignTools>['material'], inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
   const [model, setModel] = useState<Model & {positions?: Float32Array, cad?: boolean}>()
   const source = useRef<File>()
   const [scale, setScale] = useState(1)
@@ -58,6 +59,7 @@ export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { 
   }
   return (
     <section className="space-y-4 text-sm">
+      <DesignTools select={select} material={material}/>
       <label className="drop-model"
         onDragOver={e => e.preventDefault()} onDrop={e => {
           e.preventDefault()
@@ -73,7 +75,7 @@ export default function ModelInput({ onChange, color = '#ff571b', inputRef }: { 
       {!model && !message.startsWith('Reading') && <button className="sample-button" type="button" onClick={() => select(samplePart())}>Try a sample model ↗</button>}
       {message && <p role="status">{message}</p>}
       {model && <>
-        {model.positions && <Viewer positions={model.positions} color={color}/>}
+        {model.positions && <Viewer scaleMM={scale} solid={!!model.volume} positions={model.positions} color={color}/>}
         {model.cad && <p>STEP preview in millimetres. Volume is approximated from the triangulated surface.</p>}
         {model.notice && <p role="status" className="text-muted-foreground">{model.notice}</p>}
         {!model.volume && <p>Continue without volume for a quote, or enter a verified CAD volume for an instant estimate.</p>}

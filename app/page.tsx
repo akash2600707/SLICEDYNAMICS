@@ -76,15 +76,15 @@ export default function LandingPage() {
       <section className={s.hero}>
         <div className={s.wrap}>
           <div className={s.copy}>
-            <p className={s.eyebrow}>On-demand manufacturing</p>
-            <h1>Precision<br/>3D printing<span>.</span></h1>
-            <p className={s.intro}>Custom FDM parts, printed in-house. Check your model, compare materials and get an instant estimate. Shipping across India or local pickup.</p>
+            <p className={s.eyebrow}>In-house FDM · India</p>
+            <h1>From idea<br/>to print<span>.</span></h1>
+            <p className={s.intro}>Build a part or bring your CAD file. Inspect every layer, compare materials and estimate your print in rupees.</p>
             <div className={s.actions}>
               <button className={s.orange} onClick={() => {
                 document.getElementById('pricing')?.scrollIntoView()
                 input.current?.click()
               }}><Upload size={19}/> Upload 3D file</button>
-              <a href="#process"><Play size={16} fill="currentColor"/> How it works</a>
+              <a href="#design" onClick={()=>{const d=document.querySelector('details#design');if(d instanceof HTMLDetailsElement)d.open=true}}><Layers3 size={17}/> Design a part</a>
             </div>
             <p className={s.formats}><LockKeyhole size={14}/> STL, OBJ, STEP <span/> Up to 100 MB</p>
           </div>
@@ -104,29 +104,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className={s.wrap + ' ' + s.gallery} id="materials">
-        <div className={s.heading}>
-          <h2>Explore materials<span>.</span></h2>
-          <a href="#pricing">Compare all 6 <ArrowUpRight size={17}/></a>
-        </div>
-        <div className={s.tiles}>
-          {parts.slice(1).map(item => (
-            <a key={item.name} href="#pricing" onClick={() => {setColor(item.color); setMaterial(item.material)}}>
-              <div><Image unoptimized src={item.image} width={627} height={627} alt={item.name}/><ArrowUpRight size={32}/></div>
-              <h3>{item.material}</h3>
-              <p>{item.use}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-
+      <div className={s.rail}><div className={s.wrap}>
+        <a href="#design" onClick={()=>document.getElementById('design')?.setAttribute('open','')}><b>01</b> CAD studio ↗</a>
+        <a href="#pricing"><b>02</b> Layer analysis ↗</a>
+        <a href="/dashboard"><b>03</b> My orders ↗</a>
+        <a href="/dashboard#partners"><b>04</b> Print with us ↗</a>
+      </div></div>
       <section id="pricing" className={s.pricing}>
         <div className={s.wrap}>
           <p className={s.eyebrow}>Print studio</p>
-          <h2>Build your estimate<span>.</span></h2>
+          <h2>Design & estimate<span>.</span></h2>
           <div className={s.workbench}>
             <div className={s.file}>
-              <ModelInput inputRef={input} color={color} onChange={value => {setSelection(value);setReviewing(false)}}/>
+              <ModelInput material={setMaterial} inputRef={input} color={color} onChange={value => {setSelection(value);setReviewing(false)}}/>
               <p className={s.privacy}><LockKeyhole size={15}/> Your model stays on this device.</p>
             </div>
             <div className={s.panel}>
@@ -173,6 +163,22 @@ export default function LandingPage() {
           <div className="mt-5 empty:hidden"><Briefs hideEmpty/></div>
         </div>
       </section>
+      <section className={s.wrap + ' ' + s.gallery} id="materials">
+        <div className={s.heading}>
+          <h2>Explore materials<span>.</span></h2>
+          <a href="#pricing">Compare options <ArrowUpRight size={17}/></a>
+        </div>
+        <div className={s.tiles}>
+          {parts.slice(1).map(item => (
+            <a key={item.name} href="#pricing" onClick={() => {setColor(item.color); setMaterial(item.material)}}>
+              <div><Image unoptimized src={item.image} width={627} height={627} alt={item.name}/><ArrowUpRight size={32}/></div>
+              <h3>{item.material}</h3>
+              <p>{item.use}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
       <section className="bg-neutral-950 text-white py-16">
         <div className={s.wrap + ' grid gap-10 md:grid-cols-2 items-center'}>
           <div>

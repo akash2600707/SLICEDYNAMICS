@@ -1,3 +1,4 @@
+import Operations from '@/app/operations'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -28,6 +29,7 @@ export default async function CustomerDashboard({ searchParams }: { searchParams
         <Image alt="" src="/impeller.webp" unoptimized width={300} height={200} className="hidden md:block brightness-110 contrast-125"/>
       </section>
       <OrderBoard orders={orders}/>
+      <Operations orders={orders}/>
       <Briefs/>
     </main>
   </>

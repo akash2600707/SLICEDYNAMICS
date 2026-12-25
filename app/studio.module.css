@@ -143,3 +143,25 @@
   .stage img { animation:none; }
   .tiles img { transition:none; }
 }
+.header {background:#101314;color:#fff;border-color:#33383b}
+.header .dark {background:#fff;color:#141719}
+.header .dark:hover {background:#ffad82}
+.header .open {background:#101314}
+.hero {background:radial-gradient(ellipse at 74% 45%,#ffffff80,transparent 53%),linear-gradient(110deg,#f0f1ef,#e3e6e4);border:0}
+.stage {background:radial-gradient(#45534f38 1px,transparent 1px) 0 0/16px 16px;isolation:isolate}
+.stage .dial {border-color:#727b79}
+.stage .dial:after {border-color:#b2bab8}
+.stage .dial:before {background:repeating-conic-gradient(#828989 0deg .24deg,transparent .24deg 5deg)}
+.controls button {background:transparent;border-color:#aeb6b5}
+.controls button:hover {background:#191919}
+.rail {background:#101314;color:white}
+.rail>div {display:grid;grid-template-columns:repeat(4,1fr)}
+.rail a {font-size:14px;padding:24px 0;text-align:center;border-inline-start:1px solid #ffffff20}
+.rail a:hover {background:#292d2f}
+.rail b {font:12px monospace;color:#ff783d;margin-right:14px}
+.pricing {background:#f2f3f1}
+@media(max-width:760px){
+ .rail>div{grid-template-columns:repeat(2,1fr)}
+ .rail a{font-size:12px;padding:14px 0;border-bottom:1px solid #ffffff20}
+ .rail b{margin-right:6px}
+}

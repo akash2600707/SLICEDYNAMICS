@@ -1,10 +1,24 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import type { layers } from '@/lib/layers'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RotateCcw, ScanLine } from 'lucide-react'
 
-export default function PartViewer({ positions, color }: { positions: Float32Array, color: string }) {
+export default function PartViewer({ positions, color, scaleMM, solid }: { scaleMM:number,solid:boolean,positions: Float32Array, color: string }) {
+  const [step,pitch]=useState(0.2)
+  const [heat,toggle]=useState(false)
+  const [report,show]=useState<ReturnType<typeof layers>>()
+  useEffect(()=>{
+    show(undefined)
+    if(!solid) return
+    const worker=new Worker(new URL('./layers.worker.ts',import.meta.url))
+    worker.onmessage=e=>{show(e.data);worker.terminate()}
+    worker.onerror=()=>show(null)
+    worker.postMessage({positions,scale:scaleMM,step})
+    return ()=>worker.terminate()
+  },[scaleMM,positions,step,solid])
+  const mask=heat?report?.danger:undefined
   const container = useRef<HTMLDivElement>(null)
   const api = useRef<{ reset: () => void, update: (hex: string, cut: number) => void }>()
   const [cut, setCut] = useState(100)
@@ -42,6 +56,15 @@ export default function PartViewer({ positions, color }: { positions: Float32Arr
     const plane = new THREE.Plane(new THREE.Vector3(0,0,-1), height)
     renderer.localClippingEnabled = true
     const surface = new THREE.MeshStandardMaterial({ roughness: 0.68, side: THREE.DoubleSide, clippingPlanes: [plane] })
+    if(mask){
+      const colors=new Float32Array(positions.length)
+      for(let i=0;i<mask.length;i++) {
+        const tint=new THREE.Color(mask[i]?'#ed003a':'#abb7c2')
+        for(let j=0;j<3;j++) tint.toArray(colors,i*9+j*3)
+      }
+      geo.setAttribute('color',new THREE.BufferAttribute(colors,3))
+      surface.vertexColors=true
+    }
     const key = new THREE.DirectionalLight(0xfff6e9, 2.6)
     key.position.set(2,-4,6)
     const rim = new THREE.DirectionalLight(0xffffff, 1.6)
@@ -61,7 +84,7 @@ export default function PartViewer({ positions, color }: { positions: Float32Arr
       reset: () => controls.reset(),
       update(hex, percent) {
         plane.constant = height * (percent / 100 - 0.5) + 0.0001
-        surface.color.set(hex)
+        surface.color.set(mask?'#ffffff':hex)
         draw()
       },
     }
@@ -74,8 +97,8 @@ export default function PartViewer({ positions, color }: { positions: Float32Arr
       renderer.domElement.remove()
       api.current = undefined
     }
-  }, [positions])
-  useEffect(() => api.current?.update(color, cut), [positions, color, cut])
+  }, [positions,mask])
+  useEffect(() => api.current?.update(color, cut), [positions, color, cut, mask])
   if (failed) return <p>3D preview requires WebGL. You can still configure your print.</p>
   return (
     <div className="part-viewer">
@@ -86,6 +109,19 @@ export default function PartViewer({ positions, color }: { positions: Float32Arr
         <span>{cut}%</span>
         <button type="button" aria-label="Reset view" onClick={() => {setCut(100); api.current?.reset()}}><RotateCcw size={16}/></button>
       </div>
+      {solid && <div className="m-3 rounded-xl bg-white p-4 space-y-3">
+        <div className="flex justify-between items-center"><strong>Layer inspection</strong>
+          <select aria-label="Layer thickness" className="border rounded p-1" value={step} onChange={e=>pitch(+e.target.value)}>
+            {[0.12,0.2,0.28].map(h=><option key={h} value={h}>{h} mm</option>)}
+          </select>
+        </div>
+        {report ? <>
+          <p>{report.count} layers · {(report.area/100).toFixed(1)} cm² surface</p>
+          <p>Layer {Math.ceil(cut*report.count/100)} · {report.lengths[Math.ceil(cut*report.count/100)-1].toFixed(1)} mm contour</p>
+          <button type="button" aria-pressed={heat} className="text-rose-700 font-semibold underline" onClick={()=>toggle(!heat)}>{heat?'Hide':'Highlight'} steep overhangs · {report.risk.toFixed(1)}%</button>
+          <p className="text-xs">Red marks downward faces beyond 45° off vertical in the original Z orientation. Geometric preview only. Check bridges and supports in a slicer.</p>
+        </> : report===null?'Too many layers for browser analysis.':'Slicing geometry…'}
+      </div>}
       <p className="text-xs pb-4 text-center">Drag to rotate · Pinch or scroll to zoom</p>
     </div>
   )
