@@ -1,3 +1,4 @@
+import { destination } from './lib/destination'
 import { isAdmin } from '@/lib/portal'
 import { authConfig } from '@/lib/supabase/config'
 import { createServerClient, type SetAllCookies } from '@supabase/ssr'
@@ -38,7 +39,10 @@ export async function middleware(request: NextRequest) {
   // Protected customer routes
   if (pathname.startsWith('/dashboard') || pathname.startsWith('/orders') || pathname.startsWith('/new-order')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      const login = new URL('/login', request.url)
+      if (pathname === '/new-order') login.searchParams.set('next', request.nextUrl.searchParams.get('studio') === '1' ? 'studio' : 'order')
+      if (pathname === '/dashboard' && request.nextUrl.searchParams.get('join') === '1') login.searchParams.set('next', 'partners')
+      return NextResponse.redirect(login)
     }
   }
 
@@ -52,7 +56,7 @@ export async function middleware(request: NextRequest) {
 
   // Redirect logged-in users away from auth pages
   if ((pathname === '/login' || pathname === '/register') && user) {
-    return NextResponse.redirect(new URL(isAdmin(user) || request.nextUrl.searchParams.get('portal') === 'admin' ? '/admin' : '/dashboard', request.url))
+    return NextResponse.redirect(new URL(isAdmin(user) || request.nextUrl.searchParams.get('portal') === 'admin' ? '/admin' : destination(request.nextUrl.searchParams.get('next')), request.url))
   }
 
   return supabaseResponse

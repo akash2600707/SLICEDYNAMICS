@@ -1,9 +1,10 @@
 'use client'
+import { destination } from '@/lib/destination'
 import { useState } from 'react'
 import { authenticate } from '../actions'
 import Link from 'next/link'
 
-export default function LoginPage({ searchParams }: { searchParams: { portal?: string } }) {
+export default function LoginPage({ searchParams }: { searchParams: { portal?: string, next?: string } }) {
   const admin = searchParams.portal === 'admin'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,7 +22,7 @@ export default function LoginPage({ searchParams }: { searchParams: { portal?: s
       if ('error' in result) setError(result.error ?? 'Account request failed.')
       else if (result.confirm) setNotice('Check your email to confirm your account, then sign in.')
       else {
-        window.location.replace(admin ? '/admin' : '/dashboard')
+        window.location.replace(admin ? '/admin' : destination(searchParams.next))
       }
     } catch {
       setError('Could not reach the site. Check your connection and retry.')
@@ -41,6 +42,7 @@ export default function LoginPage({ searchParams }: { searchParams: { portal?: s
           <p className="text-muted-foreground mt-1">{admin ? 'Staff access only. Manage quotes and production.' : 'Request quotes and track your prints.'}</p>
         </div>
         <div className="bg-card">
+          {searchParams.next === 'studio' && <p className="text-sm bg-orange-50 rounded-lg p-3 mb-4">Keep the studio tab open to continue with your model after sign-in.</p>}
           <form onSubmit={handleLogin} className="space-y-4">
             {notice && <p role="status" className="text-primary text-sm">{notice}</p>}
             {error && (
@@ -80,7 +82,7 @@ export default function LoginPage({ searchParams }: { searchParams: { portal?: s
           </form>
           {!admin && <p className="text-center text-sm text-muted-foreground mt-6">
             Don&apos;t have an account?{' '}
-            <Link href="/register" className="text-primary hover:underline">Create one</Link>
+            <Link href={{pathname:'/register', query:searchParams.next ? {next:searchParams.next} : {}}} className="text-primary hover:underline">Create one</Link>
           </p>}
         </div>
       </div>

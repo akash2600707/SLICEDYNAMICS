@@ -10,9 +10,9 @@ import type { Model } from '@/lib/mesh'
 const Viewer = dynamic(() => import('./part-viewer'), { ssr: false, loading: () => <p>Preparing 3D preview…</p> })
 
 // null = no valid selection. A selected file may still need a manual quote.
-export type SelectedModel = { source: File, name: string, volume: number | null }
+export type SelectedModel = { source: File, name: string, volume: number | null, scale?: number }
 
-export default function ModelInput({ onChange, color = '#ff571b', material, inputRef }: { material?: React.ComponentProps<typeof DesignTools>['material'], inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
+export default function ModelInput({ initial, onChange, color = '#ff571b', material, inputRef }: { initial?: SelectedModel, material?: React.ComponentProps<typeof DesignTools>['material'], inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
   const [model, setModel] = useState<Model & {positions?: Float32Array, cad?: boolean}>()
   const source = useRef<File>()
   const [scale, setScale] = useState(1)
@@ -27,13 +27,16 @@ export default function ModelInput({ onChange, color = '#ff571b', material, inpu
     setConfirmed(false)
     onChange(null)
   }
-  function select(file?: File) {
+  useEffect(() => {
+    if (initial) select(initial.source, initial)
+  }, [initial])
+  function select(file?: File, restored?: SelectedModel) {
     worker.current?.terminate()
     worker.current = undefined
     reset()
     setModel(undefined)
     setManual('')
-    setScale(1)
+    setScale(restored?.scale ?? 1)
     if (!file || !file.size || file.size > 100 * 1024 * 1024 || !/\.(stl|obj|stp|step)$/i.test(file.name)) {
       setMessage('Select a non-empty STL, OBJ or STEP file up to 100 MB.')
       return
@@ -47,7 +50,8 @@ export default function ModelInput({ onChange, color = '#ff571b', material, inpu
       setMessage(data.error || '')
       if (!data.error) {
         setModel(data)
-        if (!data.volume) onChange({ source: file, name: data.name, volume: null })
+        if (!data.volume && restored?.volume) setManual(String(restored.volume))
+        else if (!data.volume) onChange({ source: file, name: data.name, volume: null })
       }
       task.terminate()
     }
@@ -68,7 +72,7 @@ export default function ModelInput({ onChange, color = '#ff571b', material, inpu
         <UploadCloud size={30}/><strong className="block break-all">{model?.name || 'Choose or drop a 3D file'}</strong>
         <span className="block mt-1 text-muted-foreground">STL, OBJ or STEP · 100 MB max · Analysed on this device</span>
         <input ref={inputRef} type="file" accept=".stl,.obj,.step,.stp" className="sr-only" onChange={e => {
-          select(e.target.files?.[0])
+          if(e.target.files?.length) select(e.target.files[0])
           e.target.value = ''
         }}/>
       </label>
@@ -97,7 +101,7 @@ export default function ModelInput({ onChange, color = '#ff571b', material, inpu
         </label>}
         {!needsQuote && <label className="flex gap-2 items-center">
           <input type="checkbox" checked={confirmed} disabled={!Number.isFinite(volume) || volume <= 0 || volume > 1000000}
-            onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? { source: source.current!, name: model.name, volume } : null)}}/>
+            onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? { source: source.current!, name: model.name, volume, scale } : null)}}/>
           {model.volume ? 'I confirm the model size and solid volume' : 'I verified this solid volume in CAD'}
         </label>}
         {!model.volume && !needsQuote && volume <= 0 && <p>Enter a positive volume or clear the field to continue without pricing.</p>}

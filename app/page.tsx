@@ -1,5 +1,6 @@
 'use client'
 
+import ContinueQuote from './continue-quote'
 import Image from 'next/image'
 import { useRef, useState } from 'react'
 import { ArrowUpRight, ArrowRight, ArrowLeft, Upload, Menu, X, Plus, Minus, LockKeyhole, Play, Layers3, Scan, FileDown, ChevronDown } from 'lucide-react'
@@ -108,7 +109,7 @@ export default function LandingPage() {
         <a href="#design" onClick={()=>document.getElementById('design')?.setAttribute('open','')}><b>01</b> CAD studio <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
         <a href="#pricing"><b>02</b> Layer analysis <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
         <a href="/dashboard"><b>03</b> My orders <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
-        <a href="/dashboard#partners"><b>04</b> Print with us <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="/dashboard?join=1#partners"><b>04</b> Print with us <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
       </div></div>
       <section id="pricing" className={s.pricing}>
         <div className={s.wrap}>
@@ -156,7 +157,7 @@ export default function LandingPage() {
               ) : <>
                 {estimate !== null && <div className={s.total}>Estimated total <output>{formatCurrency(estimate)}</output></div>}
                 <QuoteReview file={selection.name} {...{material,finish,quantity,infill,estimate,volume}} color={colorName}/>
-                <a className="block text-primary font-semibold" href="/new-order">Start a request in the client portal <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+                <ContinueQuote className={s.orange} draft={{selection,material,finish,color,quantity,infill}}/>
               </>}
             </div>
           </div>

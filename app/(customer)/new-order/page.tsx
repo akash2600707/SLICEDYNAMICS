@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import type { Draft } from '@/app/continue-quote'
+import { useState, useEffect } from 'react'
 import Brand from '@/app/brand'
 import QuoteReview from '@/app/quote-review'
 import ModelInput, { type SelectedModel } from '@/app/model-input'
@@ -23,7 +24,7 @@ const FINISHES: { value: Finish; label: string; desc: string }[] = [
   { value: 'POLISHED', label: 'Polished', desc: 'Mirror finish' },
 ]
 
-const COLORS = ['#ff5512', '#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4']
+const COLORS = ['#2440d9','#e2d7bf','#343638','#76947a','#ff5512', '#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4']
 
 export default function NewOrderPage() {
   const [selection, setSelection] = useState<SelectedModel | null>(null)
@@ -79,6 +80,37 @@ export default function NewOrderPage() {
   const [pin, setPin] = useState('')
   const [notes, setNotes] = useState('')
   const [step, setStep] = useState<1 | 2 | 3>(1)
+  useEffect(()=>{
+    window.scrollTo({top:0,behavior:'instant'})
+  },[step])
+  const [initial,setInitial] = useState<SelectedModel>()
+  const [transfer,setTransfer] = useState('')
+  useEffect(()=>{
+    if(new URLSearchParams(location.search).get('studio')!=='1') return
+    const opener=window.opener
+    setTransfer('If the studio tab was closed or blocked, select your model again below.')
+    if(!opener) return
+    function receive(event:MessageEvent){
+      if(event.source!==opener || ![location.origin,'https://a.slicedynamics.com','https://slicedynamics.com','https://www.slicedynamics.com'].includes(event.origin) || event.data?.type!=='slice:draft') return
+      const d:Draft=event.data.draft
+      const m=MATERIALS.find(m=>m.value===d?.material && m.value!=='RESIN')
+      const f=FINISHES.find(f=>f.value===d?.finish)
+      if(!m || !f || !(d.selection?.source instanceof File) || !COLORS.includes(d.color) ||
+        !Number.isInteger(d.quantity) || d.quantity<1 || d.quantity>1000 ||
+        !Number.isInteger(d.infill) || d.infill<10 || d.infill>100) return
+      window.removeEventListener('message',receive)
+      setInitial(d.selection)
+      setMaterial(m.value)
+      setFinish(f.value)
+      setColor(d.color)
+      setQuantity(d.quantity)
+      setInfill(d.infill)
+      setTransfer('Studio settings restored. Check the model size below to continue.')
+    }
+    window.addEventListener('message',receive)
+    opener.postMessage('slice:ready','*')
+    return ()=>window.removeEventListener('message',receive)
+  },[])
   const estimate = volume === null ? null : calculateEstimate({ material, finish, infill, quantity, volumeCm3: volume })
 
   return (
@@ -99,9 +131,9 @@ export default function NewOrderPage() {
         </div>
 
         {/* Step Indicator */}
-        <div className="flex items-center gap-3 mb-10">
+        <div className="flex flex-wrap items-center gap-2 mb-10">
           {[
-            { n: 1, label: 'Upload File' },
+            { n: 1, label: 'Model' },
             { n: 2, label: 'Configure' },
             { n: 3, label: 'Review' },
           ].map((s, i) => (
@@ -110,15 +142,16 @@ export default function NewOrderPage() {
                 <div className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-colors ${step >= s.n ? 'border-primary bg-primary/20 text-primary' : 'border-border'}`}>
                   {step > s.n ? '✓' : s.n}
                 </div>
-                <span className="text-sm font-medium hidden sm:block">{s.label}</span>
+                <span className="text-xs sm:text-sm font-medium">{s.label}</span>
               </div>
-              {i < 2 && <div className={`h-px w-8 transition-colors ${step > s.n ? 'bg-primary' : 'bg-border'}`} />}
+              {i < 2 && <div className={`h-px hidden sm:block w-8 transition-colors ${step > s.n ? 'bg-primary' : 'bg-border'}`} />}
             </div>
           ))}
         </div>
 
         <div hidden={step !== 1}>
-          <ModelInput material={setMaterial} color={color} onChange={setSelection}/>
+          {transfer && <p role="status" className="p-4 mb-4 rounded-xl bg-orange-50 text-orange-950 text-sm">{transfer}</p>}
+          <ModelInput initial={initial} material={setMaterial} color={color} onChange={setSelection}/>
           <button disabled={!selection} onClick={() => setStep(2)} className="mt-6 bg-primary text-primary-foreground px-5 py-3 rounded-lg disabled:opacity-40">Configure print →</button>
         </div>
         {step === 2 && (
@@ -180,7 +213,7 @@ export default function NewOrderPage() {
             </div>
 
             {/* Infill + Quantity */}
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid sm:grid-cols-2 gap-6">
               <div>
                 <label className="text-sm font-semibold mb-3 block">Infill: {material === 'RESIN' ? 100 : infill}%</label>
                 <input
@@ -207,6 +240,7 @@ export default function NewOrderPage() {
               <div className="flex gap-2">{['India shipping','Local pickup'].map(mode =>
                 <button key={mode} aria-pressed={delivery===mode} onClick={()=>setDelivery(mode)} className="flex-1 rounded-xl border p-3 text-sm aria-pressed:bg-neutral-900 aria-pressed:text-white">{mode}</button>)}</div>
               {delivery==='India shipping' ? <input aria-label="Delivery PIN code" className="w-full border rounded-lg p-3" inputMode="numeric" maxLength={6} value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,''))} placeholder="PIN code for shipping quote (optional)"/> : <p>Confirm the pickup location with the team before approval.</p>}
+              {delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin) && <p>Enter a valid six-digit PIN or clear it.</p>}
             </section>
             <div>
               <label className="text-sm font-semibold mb-3 block">Additional Notes <span className="text-muted-foreground font-normal">(optional)</span></label>
@@ -218,7 +252,7 @@ export default function NewOrderPage() {
               />
             </div>
 
-            <button onClick={() => setStep(3)} className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-semibold hover:bg-primary/90 transition-colors">
+            <button disabled={delivery === 'India shipping' && !!pin && !/^[1-9]\d{5}$/.test(pin)} onClick={() => setStep(3)} className="w-full disabled:opacity-50 bg-primary text-primary-foreground py-3 rounded-xl font-semibold hover:bg-primary/90 transition-colors">
               Continue to Review →
             </button>
           </div>
@@ -240,14 +274,14 @@ export default function NewOrderPage() {
                 { label: 'Infill', value: `${material === 'RESIN' ? 100 : infill}%` },
                 { label: 'Quantity', value: quantity },
               ].map(row => (
-                <div key={row.label} className="flex justify-between text-sm">
+                <div key={row.label} className="flex justify-between text-sm min-w-0">
                   <span className="text-muted-foreground">{row.label}</span>
                   <span className="font-medium break-all pl-3 text-right">{row.value}</span>
                 </div>
               ))}
             </div>
 
-            {estimate !== null && <div className="flex items-center justify-between">
+            {estimate !== null && <div className="flex flex-wrap items-center justify-between">
               <span>Estimated total</span>
               <output className="text-2xl font-semibold">{formatCurrency(estimate)}</output>
             </div>}
@@ -260,7 +294,7 @@ export default function NewOrderPage() {
                 <span className="block text-sm mt-1 text-muted-foreground">{attach ? selection.name + ' will be uploaded to private storage for you and staff.' : 'Your model stays on this device. Staff may contact you for the file.'}</span>
               </span>
             </label>
-            {delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin) && <p>Enter a valid six-digit PIN or clear it.</p>}
+
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <button disabled={sending || (delivery === 'India shipping' && !!pin && !/^[1-9]\d{5}$/.test(pin))} onClick={submit} className="w-full bg-primary text-white font-semibold rounded-xl p-4 disabled:opacity-60">
               {sending ? 'Sending…' : 'Send quote request →'}

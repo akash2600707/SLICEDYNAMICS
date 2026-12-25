@@ -1,10 +1,11 @@
 'use client'
+import { destination } from '@/lib/destination'
 import { useState } from 'react'
 import { authenticate } from '../actions'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
-export default function RegisterPage() {
+export default function RegisterPage({ searchParams }: { searchParams: { next?: string } }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -23,7 +24,7 @@ export default function RegisterPage() {
       if ('error' in result) setError(result.error ?? 'Account request failed.')
       else if (result.confirm) setNotice('Check your email to confirm your account, then sign in.')
       else {
-        router.replace('/dashboard')
+        router.replace(destination(searchParams.next))
         router.refresh()
       }
     } catch {
@@ -40,6 +41,7 @@ export default function RegisterPage() {
           <p className="text-muted-foreground mt-1">Organise your prints and check order status</p>
         </div>
         <div className="bg-card">
+          {searchParams.next === 'studio' && <p className="text-sm bg-orange-50 rounded-lg p-3 mb-4">Keep the studio tab open to continue with your model after sign-in.</p>}
           <form onSubmit={handleRegister} className="space-y-4">
             {notice && <p role="status" className="text-primary text-sm">{notice}</p>}
             {error && (
@@ -91,7 +93,7 @@ export default function RegisterPage() {
           </form>
           <p className="text-center text-sm text-muted-foreground mt-6">
             Already have an account?{' '}
-            <Link href="/login" className="text-primary hover:underline">Sign in</Link>
+            <Link href={{pathname:'/login', query:searchParams.next ? {next:searchParams.next} : {}}} className="text-primary hover:underline">Sign in</Link>
           </p>
         </div>
       </div>
