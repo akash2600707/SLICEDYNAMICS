@@ -1,9 +1,10 @@
 'use client'
 
+import LayerDemo from './layer-demo'
 import ContinueQuote from './continue-quote'
 import Image from 'next/image'
 import { useRef, useState } from 'react'
-import { ArrowUpRight, ArrowRight, ArrowLeft, Upload, Menu, X, Plus, Minus, LockKeyhole, Play, Layers3, Scan, FileDown, ChevronDown } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, Upload, Menu, X, Plus, Minus, LockKeyhole, Layers3, Scan, FileDown, ChevronDown } from 'lucide-react'
 import { FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
 import QuoteReview from './quote-review'
 import ModelInput, { type SelectedModel } from './model-input'
@@ -27,7 +28,7 @@ const materials: Record<string, string> = {
   RESIN: 'Captures intricate surfaces and small details in miniatures and presentation models.',
 }
 const colors = {Orange:'#ff5512', Cobalt:'#2440d9', Sand:'#e2d7bf', Carbon:'#343638', Sage:'#76947a', White:'#ffffff'}
-const links = [['Print studio','#pricing'], ['Materials','#materials'], ['How it works','#process'], ['FAQ','#faq']]
+const links = [['AI design','/studio?account=1'], ['Print studio','#pricing'], ['Materials','#materials'], ['How it works','#process'], ['Admin','/admin']]
 const steps = [
   [Scan, 'Inspect your file', 'Drop in a model or try the sample. Rotate it and move the section slider to inspect the geometry.'],
   [Layers3, 'Configure your part', 'Compare materials, pick a surface finish and adjust infill and quantity. Check the dimensions before pricing.'],
@@ -43,8 +44,7 @@ const faqs = [
 export default function LandingPage() {
   const input = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
-  const [index, setIndex] = useState(0)
-  const part = parts[index]
+  const [design, setDesign] = useState(false)
   const [material, setMaterial] = useState('PLA')
   const [color, setColor] = useState(colors.Orange)
   const [finish, setFinish] = useState('STANDARD')
@@ -77,37 +77,38 @@ export default function LandingPage() {
       <section className={s.hero}>
         <div className={s.wrap}>
           <div className={s.copy}>
-            <p className={s.eyebrow}>In-house FDM · India</p>
-            <h1>Your design.<br/>Printed<span>.</span></h1>
-            <p className={s.intro}>Upload a model for an instant estimate or build a part in the 3D studio. We review every part before printing.</p>
-            <div className={s.actions}>
-              <button className={s.orange} onClick={() => {
-                document.getElementById('pricing')?.scrollIntoView()
-                input.current?.click()
-              }}><Upload size={19}/> Upload 3D file</button>
-              <a href="/studio"><Layers3 size={17}/> Design a part</a>
+            <p className={s.eyebrow}>SliceDynamics V2 · Made in India</p>
+            <h1>From idea to<br/><span>real part.</span></h1>
+            <p className={s.intro}>Get a print estimate from your model or turn a description into a part with Claude. We review every design before printing.</p>
+            <div className={s.tabs}>
+              <button aria-pressed={!design} onClick={()=>setDesign(false)}>Upload a model</button>
+              <button aria-pressed={design} onClick={()=>setDesign(true)}>Design with AI</button>
             </div>
-            <p className={s.formats}><LockKeyhole size={14}/> STL, OBJ, STEP <span/> Up to 100 MB</p>
+            <div hidden={design}>
+              <button className={s.drop} onClick={() => {document.getElementById('pricing')?.scrollIntoView();input.current?.click()}}>
+                <Upload size={24}/><span>Upload 3D file<small>STL, OBJ, STEP · Up to 100 MB</small></span><ArrowUpRight/>
+              </button>
+              <a className={s.note} href="/studio">Prefer manual CAD? Open the free studio →</a>
+            </div>
+            <form hidden={!design} onSubmit={e=>{
+              e.preventDefault()
+              const brief=String(new FormData(e.currentTarget).get('brief')).trim()
+              if (brief.length<3)return
+              try{ sessionStorage.setItem('sd-design-brief',brief) }catch{window.alert('Browser storage unavailable. Open the AI design link and paste your brief there.');return}
+              location.assign('/studio?account=1')
+            }}>
+              <textarea aria-label="Describe your part" name="brief" required minLength={3} maxLength={1200} placeholder="A 100 × 60 mm mounting plate with four 5 mm holes…" />
+              <button className={s.orange}>Continue to studio <ArrowRight size={17}/></button>
+              <small className={s.note}>Sign in to review your brief. Asking Claude uses 1 credit.</small>
+            </form>
           </div>
-          <figure className={s.showcase} aria-label="Example prints">
-            <div className={s.stage}>
-              <div className={s.dial}/>
-              <Image key={part.name} priority={index===0} unoptimized src={part.image} width={index===0?1536:627} height={index===0?1024:627}
-                className={index===0?s.wheel:s.sample} alt={part.name + ' print concept'}/>
-              <div className={s.callout}><i/>{part.material}</div>
-            </div>
-            <figcaption className={s.controls}>
-              <button aria-label="Previous print" onClick={() => setIndex((index+parts.length-1)%parts.length)}><ArrowLeft size={18}/></button>
-              <span aria-live="polite"><small>0{index+1} / 05</small>{part.name}</span>
-              <button aria-label="Next print" onClick={() => setIndex((index+1)%parts.length)}><ArrowRight size={18}/></button>
-            </figcaption>
-          </figure>
+          <LayerDemo/>
         </div>
       </section>
 
       <div className={s.rail}><div className={s.wrap}>
-        <a href="/studio"><b>01</b> CAD studio <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
-        <a href="/new-order"><b>02</b> Improve my design <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="/studio"><b>01</b> Manual CAD <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="/new-order"><b>02</b> Request a quote <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
         <a href="/dashboard"><b>03</b> My orders <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
         <a href="/dashboard?join=1#partners"><b>04</b> Print with us <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
       </div></div>

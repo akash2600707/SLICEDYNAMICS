@@ -129,7 +129,7 @@ export default function OrderBoard({ orders, admin = false }: { orders: PrintOrd
   const matches = (o: PrintOrder, f: string) => f === 'All' || stage(o.status) === f
   const visible = orders?.filter(o => matches(o, filter) &&
     [o.orderNumber, o.user?.email, o.material, o.notes, ORDER_STATUS_LABELS[o.status]].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
-  return <section className="rounded-2xl border bg-white p-5 md:p-8 space-y-6 shadow-sm">
+  return <section id="queue" className="rounded-2xl border bg-white p-5 md:p-8 space-y-6 shadow-sm">
     <div className="flex items-center gap-4 flex-wrap">
       <h2 className="font-semibold tracking-tight text-2xl mr-auto">{admin ? 'Order queue' : 'My requests & orders'}</h2>
       <label className="flex items-center gap-2 border px-3 py-2 rounded-lg text-sm max-w-full">
@@ -139,7 +139,7 @@ export default function OrderBoard({ orders, admin = false }: { orders: PrintOrd
       <button aria-label="Refresh orders" onClick={() => window.dispatchEvent(new Event('orders-changed'))} className="border rounded-lg p-2"><RefreshCw size={17}/></button>
     </div>
     {orders && <div className="flex flex-wrap gap-2">
-      {filters.map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}
+      {filters.map(f => <button id={"queue-"+f} key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}
         className="text-xs sm:text-sm rounded-lg py-2 px-3 font-medium bg-background aria-pressed:bg-neutral-900 aria-pressed:text-white">
         {f} <span className="ml-1 opacity-75">{orders.filter(o => matches(o, f)).length}</span>
       </button>)}

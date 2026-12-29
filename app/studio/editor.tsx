@@ -95,6 +95,16 @@ export default function Editor({ guest = false }: { guest?: boolean }) {
   const [undo, back] = useState<Blueprint[]>([]),
     [redo, next] = useState<Blueprint[]>([])
   const [prompt, type] = useState('')
+  useEffect(() => {
+    if (guest) return
+    try {
+      const brief = sessionStorage.getItem('sd-design-brief')
+      if (brief) {
+        type(brief.slice(0, 1200))
+        sessionStorage.removeItem('sd-design-brief')
+      }
+    } catch { /* The editor also works without storage. */ }
+  }, [guest])
   const [photo, attach] = useState<Awaited<ReturnType<typeof readPhoto>>>()
   const [messages, chat] = useState<string[]>([])
   const [proposal, offer] = useState<Blueprint>()

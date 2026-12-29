@@ -165,3 +165,36 @@
  .rail a{font-size:12px;padding:14px 0;border-bottom:1px solid #ffffff20}
  .rail b{margin-right:6px}
 }
+
+.studio .header,.studio .header .open {background:#0e1012;color:white;border-color:#ffffff20}
+.header .dark{background:#ff743b;color:#101214}
+.studio .hero{background:radial-gradient(ellipse at 75% 48%,#303336,transparent 46%),#0e1012;color:white}
+.hero .copy{text-align:left;padding:54px 0;width:100%;max-width:560px}
+.hero .copy h1{font-size:clamp(54px,6.85vw,108px);letter-spacing:-.07em;margin:24px 0}
+.hero .copy h1 span{color:#ff743b}
+.hero .intro{color:#c6c8ca;margin:0}
+.tabs{display:flex;gap:24px;margin:27px 0 15px;border-bottom:1px solid #ffffff26}
+.tabs button{font-size:14px;font-weight:600;color:#aaa;padding-bottom:10px;border-bottom:2px solid transparent}
+.tabs button[aria-pressed=true]{color:white;border-color:#ff743b}
+.drop{width:100%;display:flex;align-items:center;text-align:left;gap:18px;border:1px dashed #ff945c99;padding:20px;border-radius:12px;background:#ff783510;font-weight:600}
+.drop:hover{background:#ff783523}
+.drop svg{color:#ff8755}
+.drop svg:last-child{margin-left:auto}
+.drop small,.note{display:block;color:#bbc0c4;font-size:13px;font-weight:400;margin-top:5px}
+.note{margin-top:14px}
+a.note:hover{color:white}
+.copy textarea{display:block;width:100%;padding:14px;background:#ffffff0b;border:1px solid #ffffff35;border-radius:10px;margin-bottom:12px}
+.demo{background:radial-gradient(#ffffff25 1px,transparent 1px) center/18px 18px;font:12px monospace;color:#ddd;margin:32px 0 32px 8%;min-width:0}
+.demo canvas{width:100%;filter:drop-shadow(0 20px 14px #0007)}
+.demo figcaption,.demo label{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-block:1px solid #ffffff28;background:#10121488}
+.demo label input{flex:1;min-width:0;accent-color:#ff743b}
+.demo output{color:#ff965e}
+.rail{border-top:1px solid #ffffff24}
+@media(max-width:900px){
+ .hero .wrap{grid-template-columns:100%;display:grid}
+ .hero .copy{margin:auto;padding:35px 0 0}
+ .demo{width:100%;max-width:480px;margin:30px auto}
+ .hero .copy h1{font-size:clamp(44px,12vw,76px)}
+ .drop{padding:14px;gap:10px}
+ .drop small{font-size:11px}
+}
