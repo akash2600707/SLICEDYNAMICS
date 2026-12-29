@@ -15,6 +15,7 @@ import * as store from '../app/api/store/route'
 import * as studio from '../app/api/studio/route'
 import * as telemetry from '../app/api/telemetry/route'
 import * as workshop from '../app/api/workshop/route'
+import * as filament from '../app/api/filament/route'
 
 const routes = {
   account,
@@ -32,6 +33,7 @@ const routes = {
   studio,
   telemetry,
   workshop,
+  filament,
 }
 export default {
   async fetch(req: Request, env: { ASSETS: { fetch: (req: Request) => Promise<Response> } }) {

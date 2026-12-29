@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
-  if (pathname === '/' || pathname === '/login' || pathname === '/register') {
+  if (pathname === '/' || pathname === '/filament' || pathname === '/login' || pathname === '/register') {
     if (request.method === 'POST' || !request.cookies.getAll().some(c => c.name.startsWith('sb-'))) {
       return NextResponse.next()
     }

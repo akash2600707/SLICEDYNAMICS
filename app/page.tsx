@@ -28,7 +28,7 @@ const materials: Record<string, string> = {
   RESIN: 'Captures intricate surfaces and small details in miniatures and presentation models.',
 }
 const colors = {Orange:'#ff5512', Cobalt:'#2440d9', Sand:'#e2d7bf', Carbon:'#343638', Sage:'#76947a', White:'#ffffff'}
-const links = [['AI design','/studio?account=1'], ['Print studio','#pricing'], ['Materials','#materials'], ['How it works','#process'], ['Admin','/admin']]
+const links = [['AI design','/studio?account=1'], ['Print studio','#pricing'], ['Materials','#materials'], ['Filament','/filament'], ['How it works','#process'], ['Admin','/admin']]
 const steps = [
   [Scan, 'Inspect your file', 'Drop in a model or try the sample. Rotate it and move the section slider to inspect the geometry.'],
   [Layers3, 'Configure your part', 'Compare materials, pick a surface finish and adjust infill and quantity. Check the dimensions before pricing.'],
@@ -184,14 +184,14 @@ export default function LandingPage() {
       <section className="bg-neutral-950 text-white py-16">
         <div className={s.wrap + ' grid gap-10 md:grid-cols-2 items-center'}>
           <div>
-            <p className="font-mono text-orange-400 text-xs tracking-widest mb-5">/// IN-HOUSE PRODUCTION</p>
+            <p className="font-mono text-orange-400 text-xs tracking-widest mb-5">/// WORKSHOP SETUP</p>
             <h2 className="text-4xl tracking-tighter font-semibold">Neptune 4 Plus<span className="text-orange-500">.</span></h2>
-            <p className="text-neutral-300 my-5 max-w-md">From a single prototype to small batches. Every request gets a manual review for fit, material and print orientation.</p>
+            <p className="text-neutral-300 my-5 max-w-md">Print capacity is being prepared. Request a feasibility review before committing to any production or delivery dates.</p>
             <a className="inline-flex bg-white text-black rounded-xl px-5 py-3 font-semibold" href="/dashboard">Track my prints <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {['320 × 320 mm','385 mm','FDM','SLA'].map((value,i)=><div key={value} className="bg-neutral-900 rounded-xl border border-white/15 p-4 md:p-6">
-              <p className="text-neutral-400 text-sm mb-3">{['Print bed','Build height','Available now','Coming soon'][i]}</p>
+              <p className="text-neutral-400 text-sm mb-3">{['Print bed','Build height','Setup pending','Coming soon'][i]}</p>
               <strong className="text-xl md:text-2xl tracking-tight">{value}</strong>
             </div>)}
           </div>

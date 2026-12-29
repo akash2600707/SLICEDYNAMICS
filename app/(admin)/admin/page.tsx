@@ -3,6 +3,7 @@ import {useSession,Waiting} from '@/app/session'
 import StudioUsage from '@/app/studio-usage'
 import Operations from '@/app/operations'
 import Workshop from '@/app/workshop'
+import FilamentEnquiries from '@/app/filament-enquiries'
 import { stage } from '@/lib/portal'
 import PortalHeader from '@/app/portal-header'
 import OrderBoard from '@/app/order-board'
@@ -32,8 +33,8 @@ export default function Dashboard(){
         </div>
       </div>
       <div className="max-w-6xl mx-auto px-5 -mt-14"><nav className="flex flex-wrap gap-4 rounded-xl p-5 bg-orange-500 text-black font-semibold text-sm mb-5">
-        <a href="#queue">Order queue</a><a href="#fulfilment">Fulfilment</a><a href="#usage">AI usage</a><a href="#workshop">Printers & inventory</a>
-      </nav><OrderBoard orders={orders} admin/><div id="fulfilment"><Operations orders={orders} admin/></div><div id="usage"><StudioUsage stats={user.stats}/></div><div id="workshop"><Workshop printing={orders?.filter(o=>o.status==='PRINTING').length ?? 0}/></div></div>
+        <a href="#queue">Order queue</a><a href="#fulfilment">Fulfilment</a><a href="#usage">AI usage</a><a href="#workshop">Printers & inventory</a><a href="#filament">Filament pilot</a>
+      </nav><OrderBoard orders={orders} admin/><div id="fulfilment"><Operations orders={orders} admin/></div><div id="usage"><StudioUsage stats={user.stats}/></div><div id="workshop"><Workshop printing={orders?.filter(o=>o.status==='PRINTING').length ?? 0}/></div><FilamentEnquiries/></div>
     </main>
   </>
 }
