@@ -78,14 +78,14 @@ export default function LandingPage() {
         <div className={s.wrap}>
           <div className={s.copy}>
             <p className={s.eyebrow}>In-house FDM · India</p>
-            <h1>From idea<br/>to print<span>.</span></h1>
-            <p className={s.intro}>Build a part or bring your CAD file. Inspect every layer, compare materials and estimate your print in rupees.</p>
+            <h1>Your design.<br/>Printed<span>.</span></h1>
+            <p className={s.intro}>Upload a model for an instant estimate or design a part with AI. We review every part before printing.</p>
             <div className={s.actions}>
               <button className={s.orange} onClick={() => {
                 document.getElementById('pricing')?.scrollIntoView()
                 input.current?.click()
               }}><Upload size={19}/> Upload 3D file</button>
-              <a href="#design" onClick={()=>{const d=document.querySelector('details#design');if(d instanceof HTMLDetailsElement)d.open=true}}><Layers3 size={17}/> Design a part</a>
+              <a href="/studio"><Layers3 size={17}/> Design with AI</a>
             </div>
             <p className={s.formats}><LockKeyhole size={14}/> STL, OBJ, STEP <span/> Up to 100 MB</p>
           </div>
@@ -106,8 +106,8 @@ export default function LandingPage() {
       </section>
 
       <div className={s.rail}><div className={s.wrap}>
-        <a href="#design" onClick={()=>document.getElementById('design')?.setAttribute('open','')}><b>01</b> CAD studio <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
-        <a href="#pricing"><b>02</b> Layer analysis <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="/studio"><b>01</b> CAD studio <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
+        <a href="/new-order"><b>02</b> Improve my design <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
         <a href="/dashboard"><b>03</b> My orders <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
         <a href="/dashboard?join=1#partners"><b>04</b> Print with us <ArrowUpRight aria-hidden="true" className="inline-block" size={14}/></a>
       </div></div>

@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { isAdmin, transitions } from '@/lib/portal'
 
 const update = z.object({
+  reviewed: z.boolean().optional(),
   message: z.string().trim().max(1000).default(''),
   version: z.string().datetime(),
   id: z.string().min(1),
@@ -74,6 +75,11 @@ export async function PATCH(req: NextRequest) {
       })
       if (!result.count) return false
       if (price !== undefined) {
+        const [studio]=await tx.$queryRaw<{design:string}[]>`SELECT design FROM slice_private.prints WHERE job=${id}`
+        if(studio){
+          if(!data.data.reviewed)throw Error('Engineering review required')
+          await tx.$executeRaw`UPDATE slice_private.prints SET reviewed_by=${user.id},reviewed_at=now() WHERE job=${id}`
+        }
         record.revisions.push({ price, issued: new Date().toISOString(), message: data.data.message, decision: 'pending', feedback: '' })
         const quote = { adminNotes: JSON.stringify(record), confirmedPrice: price, confirmedBy: user.id, confirmedAt: new Date(), status: 'CONFIRMED' as const }
         await tx.quote.upsert({
@@ -89,7 +95,8 @@ export async function PATCH(req: NextRequest) {
     })
     if (saved === 'busy') return failure('Printer busy or unavailable. Check the workshop.',409)
     return saved ? NextResponse.json({ status: to, email: to === 'QUOTE_SENT' || to === 'PAID' ? await notifyClient(id) : undefined }) : failure('Order changed. Refresh the queue.', 409)
-  } catch {
+  } catch (error) {
+    if(error instanceof Error && error.message==='Engineering review required')return failure('Engineering review required.',409)
     return failure('Could not update this order. Refresh and try again.', 503)
   }
 }

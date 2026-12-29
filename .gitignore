@@ -33,3 +33,6 @@ prisma/migrations/
 
 .cloudflare-public/
 .wrangler/
+
+next-env.d.ts
+*.tsbuildinfo

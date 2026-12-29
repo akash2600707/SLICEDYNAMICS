@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 export function online() {
   return !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET && process.env.NEXT_PUBLIC_APP_URL?.startsWith('https://'))
 }
-async function gateway(path: string, data?: object) {
+export async function gateway(path: string, data?: object) {
   const auth = Buffer.from(process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET).toString('base64')
   const result = await fetch('https://api.razorpay.com/v1/payment_links'+path, {
     method: data ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(9000),

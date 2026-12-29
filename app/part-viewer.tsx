@@ -20,7 +20,8 @@ export default function PartViewer({ positions, color, scaleMM, solid }: { scale
   },[scaleMM,positions,step,solid])
   const mask=heat?report?.danger:undefined
   const container = useRef<HTMLDivElement>(null)
-  const api = useRef<{ reset: () => void, update: (hex: string, cut: number) => void }>()
+  const [wire,showWire]=useState(false)
+  const api = useRef<{ view:(index:number)=>void, reset: () => void, update: (hex: string, cut: number, wire: boolean) => void }>()
   const [cut, setCut] = useState(100)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function PartViewer({ positions, color, scaleMM, solid }: { scale
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.minDistance = 1
     controls.maxDistance = 16
-    controls.enablePan = false
+    controls.enablePan = true
     controls.update()
     controls.saveState()
     const geo = new THREE.BufferGeometry()
@@ -81,8 +82,16 @@ export default function PartViewer({ positions, color, scaleMM, solid }: { scale
     })
     observer.observe(root)
     api.current = {
+      view(index){
+        controls.reset()
+        const [x,y,z]=[[0,-5,0],[0,-.0001,5],[5,0,0]][index]
+        camera.position.set(x,y,z)
+        controls.update()
+        draw()
+      },
       reset: () => controls.reset(),
-      update(hex, percent) {
+      update(hex, percent,lines) {
+        surface.wireframe=lines
         plane.constant = height * (percent / 100 - 0.5) + 0.0001
         surface.color.set(mask?'#ffffff':hex)
         draw()
@@ -98,10 +107,14 @@ export default function PartViewer({ positions, color, scaleMM, solid }: { scale
       api.current = undefined
     }
   }, [positions,mask])
-  useEffect(() => api.current?.update(color, cut), [positions, color, cut, mask])
+  useEffect(() => api.current?.update(color, cut,wire), [positions, color, cut, mask,wire])
   if (failed) return <p>3D preview requires WebGL. You can still configure your print.</p>
   return (
     <div className="part-viewer">
+      <div className="flex flex-wrap gap-2 text-xs p-3">
+        {['Front','Top','Side'].map((v,i)=><button className="rounded border px-2 py-1" type="button" key={v} onClick={()=>api.current?.view(i)}>{v}</button>)}
+        <button className="rounded border px-2 py-1 aria-pressed:bg-orange-600 aria-pressed:text-white" type="button" aria-pressed={wire} onClick={()=>showWire(!wire)}>Wireframe</button>
+      </div>
       <div ref={container} className="h-72" aria-label="3D print preview"/>
       <div className="flex gap-3 items-center px-4 pb-3">
         <ScanLine size={18}/> <span>Section</span>

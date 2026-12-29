@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { UploadCloud } from 'lucide-react'
+import EvaluateModel from './evaluate-model'
 import DesignTools from './design-tools'
 import { printerFit } from '@/lib/revisions'
 import { samplePart } from '@/lib/sample'
@@ -12,7 +13,7 @@ const Viewer = dynamic(() => import('./part-viewer'), { ssr: false, loading: () 
 // null = no valid selection. A selected file may still need a manual quote.
 export type SelectedModel = { source: File, name: string, volume: number | null, scale?: number }
 
-export default function ModelInput({ initial, onChange, color = '#ff571b', material, inputRef }: { initial?: SelectedModel, material?: React.ComponentProps<typeof DesignTools>['material'], inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
+export default function ModelInput({ evaluate, initial, onChange, color = '#ff571b', material, inputRef }: { evaluate?: boolean, initial?: SelectedModel, material?: React.ComponentProps<typeof DesignTools>['material'], inputRef?: React.RefObject<HTMLInputElement>, color?: string, onChange: (selection: SelectedModel | null) => void }) {
   const [model, setModel] = useState<Model & {positions?: Float32Array, cad?: boolean}>()
   const source = useRef<File>()
   const [scale, setScale] = useState(1)
@@ -99,6 +100,7 @@ export default function ModelInput({ initial, onChange, color = '#ff571b', mater
             onChange(value === '' ? { source: source.current!, name: model.name, volume: null } : null)
           }}/>
         </label>}
+        {evaluate && <EvaluateModel key={model.name+scale+manual} size={model.dimensions?.map(n=>n*scale)} volume={volume||null} notice={model.notice}/>}
         {!needsQuote && <label className="flex gap-2 items-center">
           <input type="checkbox" checked={confirmed} disabled={!Number.isFinite(volume) || volume <= 0 || volume > 1000000}
             onChange={e => {setConfirmed(e.target.checked); onChange(e.target.checked ? { source: source.current!, name: model.name, volume, scale } : null)}}/>

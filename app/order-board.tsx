@@ -83,6 +83,7 @@ function QuoteThread({ order, admin }: { order: PrintOrder, admin: boolean }) {
 }
 
 function Controls({ order }: { order: PrintOrder }) {
+  const [reviewed,check]=useState(false)
   const [price, setPrice] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -98,7 +99,7 @@ function Controls({ order }: { order: PrintOrder }) {
     try {
       const res = await fetch('/api/quotes', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: order.id, from: order.status, version: order.updatedAt, message, to, price: to === 'QUOTE_SENT' ? Number(price) : undefined }),
+        body: JSON.stringify({ id: order.id, from: order.status, version: order.updatedAt, message, reviewed, to, price: to === 'QUOTE_SENT' ? Number(price) : undefined }),
       })
       if (!res.ok) setError((await res.json()).error)
       else {
@@ -112,12 +113,13 @@ function Controls({ order }: { order: PrintOrder }) {
   if (order.locked && order.status === 'QUOTE_SENT') return <p>Razorpay checkout open. Cancel the link in Razorpay before revising this quote.</p>
   if (!choices.length) return null
   return <fieldset disabled={busy} className="flex flex-wrap gap-3 items-center text-sm font-semibold pt-4 border-t">
+    {order.design && choices.includes('QUOTE_SENT') && <label className="w-full"><input type="checkbox" checked={reviewed} onChange={e=>check(e.target.checked)}/> I reviewed this design version, printer fit and material for production.</label>}
     {choices.includes('QUOTE_SENT') && <textarea maxLength={1000} aria-label="Quote details" placeholder="Lead time, shipping, cost breakdown or revision notes" className="border p-3 rounded-lg w-full font-normal" value={message} onChange={e=>setMessage(e.target.value)}/>}
     {choices.includes('QUOTE_SENT') && <label>Final total (₹)
       <input type="number" min="0.01" max="1000000000" step="0.01" placeholder="0.00" value={price}
         onChange={e => setPrice(e.target.value)} className="ml-2 border rounded-lg w-32 px-3 py-2"/>
     </label>}
-    {choices.map(to => <button key={to} disabled={to === 'QUOTE_SENT' && !(Number(price) > 0)}
+    {choices.map(to => <button key={to} disabled={to === 'QUOTE_SENT' && (!(Number(price) > 0) || (!!order.design&&!reviewed))}
       className={'rounded-lg px-4 py-2 disabled:opacity-40 ' + (to === 'CANCELLED' ? 'text-destructive' : 'bg-neutral-900 text-white hover:bg-primary')}
       onClick={() => change(to)}>{to === 'QUOTE_SENT' && order.history.length ? 'Publish revision' : actions[to]}</button>)}
     {error && <p className="text-destructive" role="alert">{error}</p>}
@@ -172,6 +174,7 @@ export default function OrderBoard({ orders, admin = false }: { orders: PrintOrd
             <p>{o.infill}% infill · {o.color} · {o.finish.toLowerCase()} finish</p>
             {o.notes && <p className="whitespace-pre-wrap">{o.notes}</p>}
             <div className="flex flex-wrap gap-3 font-semibold text-primary">
+              {o.design && <a className="underline" href={admin?'/api/studio?job='+o.id:'/studio?version='+o.design}>{admin?'Download engineering model':'Open studio version'}</a>}
               {o.files.map(f => <a className="underline break-all" key={f.id} href={'/api/models?id='+f.id}>Download {f.fileName}</a>)}
               {o.history.at(-1)?.decision === 'approved' && o.status !== 'CANCELLED' &&
                 <a className="rounded-lg bg-neutral-900 text-white px-4 py-2" href={'/api/invoice?id='+o.id}>Download PDF · {o.status === 'QUOTE_SENT' ? 'Pro forma invoice' : 'Payment receipt'}</a>}

@@ -25,6 +25,7 @@ export default async function CustomerDashboard({ searchParams }: { searchParams
           <h1 className="text-4xl md:text-6xl font-semibold tracking-tighter">My prints<span className="text-primary">.</span></h1>
           <p className="my-4 text-muted-foreground">Request a quote, check pricing and follow your print to delivery.</p>
           <Link href="/new-order" className="inline-flex bg-primary text-white px-5 py-3 rounded-xl font-semibold text-sm">+ New quote request</Link>
+          <Link href="/studio" className="inline-flex px-5 py-3 text-sm font-semibold">Design studio →</Link>
         </div>
         <Image alt="" src="/impeller.webp" unoptimized width={300} height={200} className="hidden md:block brightness-110 contrast-125"/>
       </section>

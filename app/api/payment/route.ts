@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
+import { reconcile } from '@/lib/store'
 import { checkout, online } from '@/lib/payments'
 import { createClient } from '@/lib/supabase/server'
 
@@ -13,7 +14,9 @@ export async function POST(req: NextRequest) {
       if (!/^[a-f0-9]{64}$/.test(signature) || !timingSafeEqual(expected,Buffer.from(signature,'hex'))) return new Response(null,{status:403})
       const event = JSON.parse(body)
       const link = event.payload?.payment_link?.entity
-      if (link?.id && link.notes?.orderId && ['payment_link.paid','payment_link.cancelled','payment_link.expired'].includes(event.event))
+      if (link?.id && typeof link.notes?.sale==='string' && ['payment_link.paid','payment_link.expired','payment_link.cancelled'].includes(event.event))
+        await reconcile(link.notes.sale,link.id)
+      else if (link?.id && link.notes?.orderId && ['payment_link.paid','payment_link.cancelled','payment_link.expired'].includes(event.event))
         await checkout(link.notes.orderId,undefined,link.id)
       return new Response(null,{status:204})
     }

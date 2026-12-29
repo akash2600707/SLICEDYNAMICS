@@ -1,3 +1,4 @@
+import StudioUsage from '@/app/studio-usage'
 import Operations from '@/app/operations'
 import Workshop from '@/app/workshop'
 import { createClient } from '@/lib/supabase/server'
@@ -31,7 +32,7 @@ export default async function AdminDashboard() {
           </div>
         </div>
       </div>
-      <div className="max-w-6xl mx-auto px-5 -mt-14"><OrderBoard orders={orders} admin/><Operations orders={orders} admin/><Workshop printing={orders?.filter(o=>o.status==='PRINTING').length ?? 0}/></div>
+      <div className="max-w-6xl mx-auto px-5 -mt-14"><OrderBoard orders={orders} admin/><Operations orders={orders} admin/><StudioUsage/><Workshop printing={orders?.filter(o=>o.status==='PRINTING').length ?? 0}/></div>
     </main>
   </>
 }

@@ -18,8 +18,10 @@ export async function listOrders(user: User) {
     orderBy: { createdAt: 'desc' },
   }).catch(() => null)
   if (!rows) return null
+  const linked=await prisma.$queryRaw<{job:string,design:string}[]>`SELECT p.job,p.design FROM slice_private.prints p JOIN public.orders o ON o.id=p.job WHERE ${admin} OR o."userId"=${user.id}`.catch(()=>[])
+  const designs=new Map(linked.map(l=>[l.job,l.design]))
   return rows.map(({quote, ...row}) => ({
-    ...row,
+    ...row, design:designs.get(row.id),
     online: online(), locked: !!readQuotes(quote?.adminNotes ?? null).paymentRef,
     quote: quote && { confirmedPrice: quote.confirmedPrice, estimatedPrice: quote.estimatedPrice, currency: quote.currency },
     history: readQuotes(quote?.adminNotes ?? null).revisions,

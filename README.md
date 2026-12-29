@@ -1,5 +1,7 @@
 # 🖨️ SLICEDYNAMICS
 
+**V2 preview** — See [setup](ARCHITECTURE.md), [status](PROGRESS.md), [desktop](docs/previews/studio.png) and [mobile](docs/previews/mobile.png). Apply scripts/studio.sql on staging before using the new server.
+
 > Custom 3D Printing Platform — Design, Prototype, Manufacture, Deliver.
 
 ## Tech Stack
@@ -13,7 +15,7 @@
 | ORM | Prisma |
 | Auth | Supabase Auth |
 | Storage | Supabase Storage |
-| Payments | Staff verification of offline payment |
+| Payments | Razorpay payment links and staff-verified offline payments |
 | Email | Resend |
 | 3D Preview | Three.js |
 | Deployment | Vercel |
@@ -129,9 +131,9 @@ Before accepting orders, verify a distinct client and staff session, private upl
 
 ## Design and operations
 
-The public studio runs a local example matcher for materials and basic dimensions. Build a spacer, cylinder or rectangular solid, save OBJ, or inspect it in the estimate flow. Slices are plane intersections at layer midpoints, not instructions for a machine. The overhang overlay assumes the original Z axis and excludes bed faces. Geometry, units and supports still require review. No model is sent for AI inference.
+The public studio runs a local example matcher for materials and basic dimensions. Build a spacer, cylinder or rectangular solid, inspect it in the estimate flow. Slices are plane intersections at layer midpoints, not instructions for a machine. The overhang overlay assumes the original Z axis and excludes bed faces. Geometry, units and supports still require review. No model is sent for AI inference.
 
-The signed-in new-order page offers text-only assistance through Cloudflare Workers AI when WORKERS_AI_ACCOUNT and WORKERS_AI_TOKEN are configured on the Next.js server. Restrict access and configure usage limits before enabling. Check proposed dimensions, material and suitability. Only validated parameters drive the built-in CAD templates.
+See ARCHITECTURE.md for the Claude integration, AI credit limits, private designs and gated exports.
 
 Staff can record costs for paid jobs. Gross profit includes only jobs with a recorded cost. Stock remains manually managed. Partner applications and capacity offers are available on the respective dashboards. Offers share anonymous specifications only. Staff must arrange fulfilment separately. No partner payments or file handoff are automated.
 

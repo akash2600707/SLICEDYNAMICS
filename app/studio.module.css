@@ -143,10 +143,10 @@
   .stage img { animation:none; }
   .tiles img { transition:none; }
 }
-.header {background:#101314;color:#fff;border-color:#33383b}
-.header .dark {background:#fff;color:#141719}
+.header {background:white;color:#101314;border-color:#dededb}
+.header .dark {background:#141719;color:white}
 .header .dark:hover {background:#ffad82}
-.header .open {background:#101314}
+.header .open {background:white}
 .hero {background:radial-gradient(ellipse at 74% 45%,#ffffff80,transparent 53%),linear-gradient(110deg,#f0f1ef,#e3e6e4);border:0}
 .stage {background:radial-gradient(#45534f38 1px,transparent 1px) 0 0/16px 16px;isolation:isolate}
 .stage .dial {border-color:#727b79}

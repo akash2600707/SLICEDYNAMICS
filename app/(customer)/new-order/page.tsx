@@ -151,7 +151,7 @@ export default function NewOrderPage() {
 
         <div hidden={step !== 1}>
           {transfer && <p role="status" className="p-4 mb-4 rounded-xl bg-orange-50 text-orange-950 text-sm">{transfer}</p>}
-          <ModelInput initial={initial} material={setMaterial} color={color} onChange={setSelection}/>
+          <ModelInput evaluate initial={initial} material={setMaterial} color={color} onChange={setSelection}/>
           <button disabled={!selection} onClick={() => setStep(2)} className="mt-6 bg-primary text-primary-foreground px-5 py-3 rounded-lg disabled:opacity-40">Configure print →</button>
         </div>
         {step === 2 && (
