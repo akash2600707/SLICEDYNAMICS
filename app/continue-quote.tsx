@@ -10,7 +10,6 @@ export default function ContinueQuote({draft,className}:{draft:Draft,className:s
   useEffect(()=>()=>pending.current?.(),[])
   function start(){
     pending.current?.()
-    const portal = new URL(process.env.NEXT_PUBLIC_PORTAL_ORIGIN || location.origin)
     const tab = window.open('/new-order?studio=1','_blank')
     if (!tab) {
       setNotice('Allow a new tab to transfer your model, or open the portal and select the file again.')
@@ -19,7 +18,7 @@ export default function ContinueQuote({draft,className}:{draft:Draft,className:s
     setNotice('Keep this tab open while you sign in. Your file stays on this device until you choose to attach it.')
     function receive(event:MessageEvent){
       if(event.source!==tab || event.data!=='slice:ready' ||
-        (event.origin!==location.origin && event.origin!==portal.origin)) return
+        event.origin!==location.origin) return
       tab?.postMessage({type:'slice:draft',draft},event.origin)
       pending.current?.()
       setNotice('Continue in the client portal. Check the model dimensions before sending.')

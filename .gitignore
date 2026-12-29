@@ -36,3 +36,6 @@ prisma/migrations/
 
 next-env.d.ts
 *.tsbuildinfo
+
+.dev.vars
+.dev.vars.*

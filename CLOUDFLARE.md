@@ -1,20 +1,14 @@
-# Cloudflare Workers deployment
+# SliceDynamics production
 
-Use Workers Builds with production branch `main` and preview branch `cloudflare-staging` for the public studio. Keep the existing application running during validation. The worker serves static assets only. The client and staff portals, API calls, login sessions, payment callbacks and webhooks stay on the current Next.js server. Browser-local saved briefs are specific to the origin and do not transfer between hosts.
+Connect the main branch to the slicedynamics Worker in Workers Builds. Use Node 22, npm run build and npx wrangler deploy from the repository root. Attach a.slicedynamics.com under Domains & Routes. The same Worker serves static pages and handles /api/* including sign-in and staff authorization. The Git setting in vercel.json disables automatic Vercel deployments. Disconnect the old project separately to retire existing deployments.
 
-| Workers Builds field | Value |
-| --- | --- |
-| Name | slicedynamics |
-| Root directory | repository root |
-| Build command | npm run build:cloudflare |
-| Deploy command | npx wrangler deploy |
-| Non-production branch preview command | npx wrangler preview |
-| Build variable NODE_VERSION | 22.22.0 |
-| Build variable NPM_CONFIG_LEGACY_PEER_DEPS | true |
-| Build variable PORTAL_ORIGIN | HTTPS portal URL without a path. Defaults to the GitHub homepage https://slicedynamics.vercel.app |
+## Runtime setup
 
-Both npm run build and npm run build:cloudflare build the static Worker on this branch. Vercel uses next build directly.
+In Workers & Pages → slicedynamics → Settings → Variables and Secrets, configure the production environment and deploy. Build variables alone do not configure the Worker.
 
-Verify the portal URL directly before using it. It must not be the Worker URL. No database keys, service role, Razorpay or Resend credentials belong on this static deployment. Keep production DNS and payment webhooks unchanged. Do not use a non-commercial hosting plan for commercial traffic.
+- Set NEXT_PUBLIC_APP_URL to https://a.slicedynamics.com and NEXT_PUBLIC_SUPABASE_URL to the existing Supabase project URL. Set NEXT_PUBLIC_SUPABASE_ANON_KEY to the public API key.
+- Store DATABASE_URL as a secret using the Supabase PostgreSQL pooler URL with TLS. Store SUPABASE_SERVICE_ROLE_KEY as a secret for private file storage. Keep the existing database and buckets. Apply scripts/studio.sql once in the existing database before using V2 studio and quotes.
+- Restore integration secrets for enabled services. For Razorpay set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET. Point the webhook at https://a.slicedynamics.com/api/payment and verify test mode before accepting payments.
+- Update Supabase Auth site URL and allowed callbacks to use the Cloudflare domain. Test a new session, private upload, admin quote and invoice on the live domain.
 
-After deploying, verify the sample model, estimate, material selection and portal redirects on the workers.dev hostname. Verify a.slicedynamics.com uses the production Worker, not a preview URL.
+For local testing use .dev.vars with isolated credentials, npm run build and npx wrangler dev. Use npx wrangler deploy --dry-run to check the bundle without releasing it.

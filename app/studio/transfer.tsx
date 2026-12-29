@@ -11,8 +11,8 @@ export default function TransferDesign({ draft }: { draft: Transfer | null }) {
   function start() {
     if (!draft) return
     cleanup.current?.()
-    const origin = process.env.NEXT_PUBLIC_PORTAL_ORIGIN!
-    const tab = window.open(origin + '/studio', '_blank')
+    const origin = location.origin
+    const tab = window.open(origin + '/studio?account=1', '_blank')
     if (!tab) {
       setNotice('Allow a new tab to continue with this design.')
       return

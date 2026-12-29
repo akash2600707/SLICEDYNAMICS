@@ -1,10 +1,11 @@
 'use client'
 import { destination } from '@/lib/destination'
 import { useState } from 'react'
-import { authenticate } from '../actions'
-import Link from 'next/link'
+import { authenticate } from '../client'
+import { useQuery } from '@/app/session'
 
-export default function LoginPage({ searchParams }: { searchParams: { portal?: string, next?: string } }) {
+export default function LoginPage(){
+  const searchParams=useQuery()
   const admin = searchParams.portal === 'admin'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -35,8 +36,8 @@ export default function LoginPage({ searchParams }: { searchParams: { portal?: s
       <div className="w-full max-w-md">
         <div className="mb-8">
           <nav className="grid grid-cols-2 p-1 bg-background rounded-xl text-sm text-center font-semibold mb-8">
-            <Link href="/login" aria-current={!admin ? 'page' : undefined} className="p-3 rounded-lg aria-[current=page]:bg-white aria-[current=page]:shadow-sm">Client portal</Link>
-            <Link href="/login?portal=admin" aria-current={admin ? 'page' : undefined} className="p-3 rounded-lg aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white">Admin console</Link>
+            <a href="/login" aria-current={!admin ? 'page' : undefined} className="p-3 rounded-lg aria-[current=page]:bg-white aria-[current=page]:shadow-sm">Client portal</a>
+            <a href="/login?portal=admin" aria-current={admin ? 'page' : undefined} className="p-3 rounded-lg aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white">Admin console</a>
           </nav>
           <h1 className="text-4xl font-semibold tracking-tighter">{admin ? 'Admin sign in' : 'Client sign in'}</h1>
           <p className="text-muted-foreground mt-1">{admin ? 'Staff access only. Manage quotes and production.' : 'Request quotes and track your prints.'}</p>
@@ -82,7 +83,7 @@ export default function LoginPage({ searchParams }: { searchParams: { portal?: s
           </form>
           {!admin && <p className="text-center text-sm text-muted-foreground mt-6">
             Don&apos;t have an account?{' '}
-            <Link href={{pathname:'/register', query:searchParams.next ? {next:searchParams.next} : {}}} className="text-primary hover:underline">Create one</Link>
+            <a href={'/register'+(searchParams.next?'?next='+encodeURIComponent(searchParams.next):'')} className="text-primary hover:underline">Create one</a>
           </p>}
         </div>
       </div>

@@ -1,5 +1,4 @@
 import Image from 'next/image'
-import Link from 'next/link'
 import Brand from '@/app/brand'
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
@@ -15,7 +14,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
       <main className="flex flex-col items-center justify-center px-6 py-12 gap-8">
         <div className="lg:hidden"><Brand/></div>
         {children}
-        <Link className="text-sm font-medium text-muted-foreground hover:text-primary" href="/#pricing">← Return to print studio</Link>
+        <a className="text-sm font-medium text-muted-foreground hover:text-primary" href="/#pricing">← Return to print studio</a>
       </main>
     </div>
   )

@@ -1,17 +1,17 @@
 'use client'
 import { destination } from '@/lib/destination'
 import { useState } from 'react'
-import { authenticate } from '../actions'
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
+import { authenticate } from '../client'
+import { useQuery } from '@/app/session'
 
-export default function RegisterPage({ searchParams }: { searchParams: { next?: string } }) {
+export default function RegisterPage(){
+  const searchParams=useQuery()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
+
   const [notice, setNotice] = useState('')
 
   async function handleRegister(e: React.FormEvent) {
@@ -24,8 +24,8 @@ export default function RegisterPage({ searchParams }: { searchParams: { next?: 
       if ('error' in result) setError(result.error ?? 'Account request failed.')
       else if (result.confirm) setNotice('Check your email to confirm your account, then sign in.')
       else {
-        router.replace(destination(searchParams.next))
-        router.refresh()
+        window.location.replace(destination(searchParams.next))
+
       }
     } catch {
       setError('Could not reach the site. Check your connection and retry.')
@@ -93,7 +93,7 @@ export default function RegisterPage({ searchParams }: { searchParams: { next?: 
           </form>
           <p className="text-center text-sm text-muted-foreground mt-6">
             Already have an account?{' '}
-            <Link href={{pathname:'/login', query:searchParams.next ? {next:searchParams.next} : {}}} className="text-primary hover:underline">Sign in</Link>
+            <a href={'/login'+(searchParams.next?'?next='+encodeURIComponent(searchParams.next):'')} className="text-primary hover:underline">Sign in</a>
           </p>
         </div>
       </div>

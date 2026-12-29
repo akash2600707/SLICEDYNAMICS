@@ -1,19 +1,18 @@
+'use client'
+import {useSession,Waiting,useQuery} from '@/app/session'
 import StudioUsage from '@/app/studio-usage'
 import Operations from '@/app/operations'
 import Workshop from '@/app/workshop'
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
-import { isAdmin, stage } from '@/lib/portal'
-import { listOrders } from '@/lib/orders'
+import { stage } from '@/lib/portal'
 import PortalHeader from '@/app/portal-header'
 import OrderBoard from '@/app/order-board'
 import { ScanLine, Receipt, Printer, Truck } from 'lucide-react'
 
-export default async function AdminDashboard() {
-  const { data: { user } } = await createClient().auth.getUser()
-  if (!user) redirect('/login?portal=admin')
-  if (!isAdmin(user)) redirect('/dashboard?access=client')
-  const orders = await listOrders(user)
+export default function Dashboard(){
+  const {user,error}=useSession('admin')
+  const searchParams=useQuery()
+  if(!user)return <Waiting error={error}/>
+  const {orders}=user
   return <>
     <PortalHeader admin email={user.email}/>
     <main className="pb-14">
@@ -32,7 +31,7 @@ export default async function AdminDashboard() {
           </div>
         </div>
       </div>
-      <div className="max-w-6xl mx-auto px-5 -mt-14"><OrderBoard orders={orders} admin/><Operations orders={orders} admin/><StudioUsage/><Workshop printing={orders?.filter(o=>o.status==='PRINTING').length ?? 0}/></div>
+      <div className="max-w-6xl mx-auto px-5 -mt-14"><OrderBoard orders={orders} admin/><Operations orders={orders} admin/><StudioUsage stats={user.stats}/><Workshop printing={orders?.filter(o=>o.status==='PRINTING').length ?? 0}/></div>
     </main>
   </>
 }

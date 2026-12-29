@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Box, ChevronDown, Search, RefreshCw, Inbox } from 'lucide-react'
 import { formatCurrency, formatDate, ORDER_STATUS_LABELS } from '@/lib/utils'
 import type { PrintOrder } from '@/lib/orders'
@@ -26,7 +25,6 @@ function QuoteThread({ order, admin }: { order: PrintOrder, admin: boolean }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const router = useRouter()
   const latest = order.history.at(-1)
   async function reply(decision: 'approved' | 'changes') {
     if (decision === 'approved' && !confirm('Approve this exact quote for ' + formatCurrency(latest!.price) + '?')) return
@@ -40,7 +38,7 @@ function QuoteThread({ order, admin }: { order: PrintOrder, admin: boolean }) {
       else {
         const { email } = await res.json()
         if (email === 'failed') alert('Order updated. Email failed. Check the portal for the latest details.')
-        router.refresh()
+        window.dispatchEvent(new Event('orders-changed'))
       }
     } catch { setError('Check your connection and refresh.') }
     finally { setBusy(false) }
@@ -64,7 +62,7 @@ function QuoteThread({ order, admin }: { order: PrintOrder, admin: boolean }) {
           if (!response.ok) throw new Error()
           const result = await response.json()
           if (result.url) window.location.assign(result.url)
-          else router.refresh()
+          else window.dispatchEvent(new Event('orders-changed'))
         } catch { alert('Unable to confirm payment. Refresh the order and check with staff before retrying.') }
         finally { setBusy(false) }
       }}>{order.locked ? 'Check or resume payment' : 'Pay in full with Razorpay'}</button>}
@@ -87,7 +85,6 @@ function Controls({ order }: { order: PrintOrder }) {
   const [price, setPrice] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const router = useRouter()
   const [message, setMessage] = useState('')
   const choices = [...transitions[order.status]].filter(to => to !== 'PAID' || order.history.at(-1)?.decision === 'approved')
   if (order.status === 'QUOTE_SENT') choices.unshift('QUOTE_SENT')
@@ -105,7 +102,7 @@ function Controls({ order }: { order: PrintOrder }) {
       else {
         const { email } = await res.json()
         if (email === 'failed') alert('Order updated. Email failed. Check the portal for the latest details.')
-        router.refresh()
+        window.dispatchEvent(new Event('orders-changed'))
       }
     } catch { setError('Check the queue before retrying.') }
     finally { setBusy(false) }
@@ -127,7 +124,6 @@ function Controls({ order }: { order: PrintOrder }) {
 }
 
 export default function OrderBoard({ orders, admin = false }: { orders: PrintOrder[] | null, admin?: boolean }) {
-  const router = useRouter()
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
   const matches = (o: PrintOrder, f: string) => f === 'All' || stage(o.status) === f
@@ -140,7 +136,7 @@ export default function OrderBoard({ orders, admin = false }: { orders: PrintOrd
         <Search size={16}/><input type="search" aria-label="Search orders" value={query} onChange={e => setQuery(e.target.value)}
           className="min-w-0" placeholder={admin ? 'Order, client or material' : 'Order, model or material'}/>
       </label>
-      <button aria-label="Refresh orders" onClick={() => router.refresh()} className="border rounded-lg p-2"><RefreshCw size={17}/></button>
+      <button aria-label="Refresh orders" onClick={() => window.dispatchEvent(new Event('orders-changed'))} className="border rounded-lg p-2"><RefreshCw size={17}/></button>
     </div>
     {orders && <div className="flex flex-wrap gap-2">
       {filters.map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}

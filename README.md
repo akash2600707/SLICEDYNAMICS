@@ -18,7 +18,7 @@
 | Payments | Razorpay payment links and staff-verified offline payments |
 | Email | Resend |
 | 3D Preview | Three.js |
-| Deployment | Vercel |
+| Deployment | Cloudflare Workers and Static Assets (see CLOUDFLARE.md) |
 
 ## Client and admin access
 

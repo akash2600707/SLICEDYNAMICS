@@ -1,7 +1,6 @@
 import { verifyUpload } from '@/lib/models'
 import { Material, Finish } from '@prisma/client'
 import { z } from 'zod'
-import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { calculateEstimate } from '@/lib/utils'
@@ -9,7 +8,7 @@ import { isAdmin } from '@/lib/portal'
 
 export async function GET() {
   const { data: { user } } = await createClient().auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   const orders = await prisma.order.findMany({
     where: { userId: user.id },
     include: {
@@ -18,13 +17,13 @@ export async function GET() {
     },
     orderBy: { createdAt: 'desc' },
   })
-  return NextResponse.json(orders)
+  return Response.json(orders)
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const { data: { user } } = await createClient().auth.getUser()
-  if (!user?.email) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 })
-  if (isAdmin(user)) return NextResponse.json({ error: 'Use a client account.' }, { status: 403 })
+  if (!user?.email) return Response.json({ error: 'Sign in again.' }, { status: 401 })
+  if (isAdmin(user)) return Response.json({ error: 'Use a client account.' }, { status: 403 })
   const parsed = z.object({
     upload: z.string().uuid().optional(),
     file: z.string().trim().max(255).regex(/^[^\r\n]+\.(stl|obj|step|stp)$/i),
@@ -38,10 +37,10 @@ export async function POST(req: NextRequest) {
     color: z.string().regex(/^#[0-9a-f]{6}$/i),
     notes: z.string().trim().max(4000).optional(),
   }).safeParse(await req.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Check the file name and print settings.' }, { status: 400 })
+  if (!parsed.success) return Response.json({ error: 'Check the file name and print settings.' }, { status: 400 })
   const { material, color, finish, infill, quantity, notes, volumeCm3, file } = parsed.data
   const { delivery, pin } = parsed.data
-  if (delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin)) return NextResponse.json({ error: 'Invalid PIN code.' }, {status: 400})
+  if (delivery === 'India shipping' && pin && !/^[1-9]\d{5}$/.test(pin)) return Response.json({ error: 'Invalid PIN code.' }, {status: 400})
   const email = user.email
   try {
     const attachment = parsed.data.upload ? await verifyUpload(user.id, parsed.data.upload, file) : null
@@ -62,8 +61,8 @@ export async function POST(req: NextRequest) {
         select: { orderNumber: true },
       })
     })
-    return NextResponse.json(order, { status: 201 })
+    return Response.json(order, { status: 201 })
   } catch {
-    return NextResponse.json({ error: 'Could not save this request. Check your dashboard before retrying.' }, { status: 503 })
+    return Response.json({ error: 'Could not save this request. Check your dashboard before retrying.' }, { status: 503 })
   }
 }

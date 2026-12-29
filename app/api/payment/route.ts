@@ -1,10 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { NextRequest, NextResponse } from 'next/server'
 import { reconcile } from '@/lib/store'
 import { checkout, online } from '@/lib/payments'
 import { createClient } from '@/lib/supabase/server'
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   if (!online()) return new Response(null,{status:503})
   const body = await req.text()
   const signature = req.headers.get('x-razorpay-signature')
@@ -26,6 +25,6 @@ export async function POST(req: NextRequest) {
     const {id} = JSON.parse(body)
     if (typeof id !== 'string') return new Response(null,{status:400})
     const result = await checkout(id,user.id)
-    return result ? NextResponse.json(result) : new Response(null,{status:409})
+    return result ? Response.json(result) : new Response(null,{status:409})
   } catch { return new Response(null,{status:502}) }
 }

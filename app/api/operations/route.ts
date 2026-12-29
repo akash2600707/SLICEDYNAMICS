@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { NextRequest,NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/portal'
@@ -27,10 +26,10 @@ export async function GET(){
     const offers=admin?[]:await prisma.$queryRaw`SELECT j.id,o.material,o.quantity,o.finish,j.accepted FROM slice_private.jobs j
       JOIN public.orders o ON o.id=j.id JOIN slice_private.partners p ON p.id=j.partner
       WHERE j.partner=${user.id} AND p.approved AND o.status='PAID'`
-    return NextResponse.json({partners,jobs,offers},{headers:{'Cache-Control':'no-store'}})
+    return Response.json({partners,jobs,offers},{headers:{'Cache-Control':'no-store'}})
   } catch {return fail(503)}
 }
-export async function POST(req:NextRequest){
+export async function POST(req:Request){
   const {data:{user}}=await createClient().auth.getUser()
   if(!user?.email) return fail(401)
   const result=command.safeParse(await req.json().catch(()=>null))

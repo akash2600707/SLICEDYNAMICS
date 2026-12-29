@@ -16,7 +16,7 @@ with sync_playwright() as p:
  import uuid
  c=login('d'+uuid.uuid4().hex[:7],'/login')
  c.set_viewport_size({'width':1440,'height':960})
- c.goto(base+'/studio',wait_until='networkidle')
+ c.goto(base+'/studio?account=1',wait_until='networkidle')
  c.screenshot(path='/tmp/studioV2.png')
  def post(path,data):return c.request.post(base+'/api/'+path,data=data)
  def state():return c.request.get(base+'/api/studio').json()
@@ -64,7 +64,7 @@ with sync_playwright() as p:
  assert c.request.get(base+'/api/studio?download='+d).status==200
  assert other.request.get(base+'/api/studio?download='+d).status==403
  print('store credits and private paid download passed')
- c.goto(base+'/studio',wait_until='networkidle')
+ c.goto(base+'/studio?account=1',wait_until='networkidle')
  c.locator('input[type=file]').set_input_files('public/impeller.webp')
  c.get_by_text('Create raised photo relief').click()
  c.get_by_text('Save version').click()

@@ -2,7 +2,6 @@ import { notifyClient } from '@/lib/order-email'
 import { readQuotes, approved } from '@/lib/revisions'
 import { OrderStatus } from '@prisma/client'
 import { z } from 'zod'
-import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { isAdmin, transitions } from '@/lib/portal'
@@ -16,9 +15,9 @@ const update = z.object({
   to: z.nativeEnum(OrderStatus),
   price: z.number().positive().max(1000000000).multipleOf(0.01).optional(),
 })
-const failure = (error: string, status: number) => NextResponse.json({ error }, { status })
+const failure = (error: string, status: number) => Response.json({ error }, { status })
 
-export async function PATCH(req: NextRequest) {
+export async function PATCH(req: Request) {
   const { data: { user } } = await createClient().auth.getUser()
   if (!user) return failure('Sign in again.', 401)
   const input = await req.json().catch(() => null)
@@ -48,7 +47,7 @@ export async function PATCH(req: NextRequest) {
         await tx.quote.update({ where: { orderId: id }, data: { adminNotes: JSON.stringify(record) } })
         return true
       })
-      return saved ? NextResponse.json({ decision, email: decision === 'approved' ? await notifyClient(id) : undefined }) : failure('Quote changed. Refresh the page.', 409)
+      return saved ? Response.json({ decision, email: decision === 'approved' ? await notifyClient(id) : undefined }) : failure('Quote changed. Refresh the page.', 409)
     } catch { return failure('Unable to save your decision.', 503) }
   }
   const data = update.safeParse(input)
@@ -94,7 +93,7 @@ export async function PATCH(req: NextRequest) {
       return true
     })
     if (saved === 'busy') return failure('Printer busy or unavailable. Check the workshop.',409)
-    return saved ? NextResponse.json({ status: to, email: to === 'QUOTE_SENT' || to === 'PAID' ? await notifyClient(id) : undefined }) : failure('Order changed. Refresh the queue.', 409)
+    return saved ? Response.json({ status: to, email: to === 'QUOTE_SENT' || to === 'PAID' ? await notifyClient(id) : undefined }) : failure('Order changed. Refresh the queue.', 409)
   } catch (error) {
     if(error instanceof Error && error.message==='Engineering review required')return failure('Engineering review required.',409)
     return failure('Could not update this order. Refresh and try again.', 503)

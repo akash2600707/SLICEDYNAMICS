@@ -1,13 +1,18 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
-import { isAdmin } from '@/lib/portal'
+'use client'
+import { useState,useEffect } from 'react'
+import { useSession,Waiting } from '../session'
 import Editor from './editor'
 
-export default async function Studio() {
-  const {
-    data: { user },
-  } = await createClient().auth.getUser()
-  if (!user) redirect('/login?next=cad')
-  if (isAdmin(user)) redirect('/admin')
-  return <Editor />
+function PrivateStudio(){
+  const {user,error}=useSession('cad')
+  return user?<Editor/>:<Waiting error={error}/>
+}
+export default function Studio(){
+  const [privateMode,choose]=useState<boolean>()
+  useEffect(()=>{
+    const p=new URLSearchParams(location.search)
+    choose(p.has('account')||p.has('payment')||p.has('version'))
+  },[])
+  if(privateMode===undefined)return <p>Loading studio…</p>
+  return privateMode?<PrivateStudio/>:<Editor guest/>
 }

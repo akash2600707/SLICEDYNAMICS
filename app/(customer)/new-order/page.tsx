@@ -1,10 +1,10 @@
 'use client'
 import type { Draft } from '@/app/continue-quote'
 import { useState, useEffect } from 'react'
+import {useSession,Waiting} from '@/app/session'
 import Brand from '@/app/brand'
 import QuoteReview from '@/app/quote-review'
 import ModelInput, { type SelectedModel } from '@/app/model-input'
-import Link from 'next/link'
 import { FINISH_MULTIPLIERS, calculateEstimate, formatCurrency } from '@/lib/utils'
 import type { Material, Finish } from '@/types'
 
@@ -26,7 +26,11 @@ const FINISHES: { value: Finish; label: string; desc: string }[] = [
 
 const COLORS = ['#2440d9','#e2d7bf','#343638','#76947a','#ff5512', '#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4']
 
-export default function NewOrderPage() {
+export default function NewOrderPage(){
+  const {user,error}=useSession('order')
+  return user?<OrderForm/>:<Waiting error={error}/>
+}
+function OrderForm(){
   const [selection, setSelection] = useState<SelectedModel | null>(null)
   const [attach, setAttach] = useState(false)
   const [sending, setSending] = useState(false)
@@ -117,9 +121,9 @@ export default function NewOrderPage() {
     <div className="min-h-screen bg-background">
       <nav className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+          <a href="/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
             ← Client portal
-          </Link>
+          </a>
           <Brand/>
         </div>
       </nav>
@@ -303,7 +307,7 @@ export default function NewOrderPage() {
               <button disabled={sending} onClick={() => setStep(2)} className="flex-1 border border-border py-3 rounded-xl font-semibold text-sm hover:border-primary/50 transition-colors">
                 ← Edit
               </button>
-              <Link className="flex-1 text-center py-3 text-primary" href="/dashboard">Dashboard</Link>
+              <a className="flex-1 text-center py-3 text-primary" href="/dashboard">Dashboard</a>
             </div>
           </div>
         )}
