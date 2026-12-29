@@ -79,13 +79,13 @@ export default function LandingPage() {
           <div className={s.copy}>
             <p className={s.eyebrow}>In-house FDM · India</p>
             <h1>Your design.<br/>Printed<span>.</span></h1>
-            <p className={s.intro}>Upload a model for an instant estimate or design a part with AI. We review every part before printing.</p>
+            <p className={s.intro}>Upload a model for an instant estimate or build a part in the 3D studio. We review every part before printing.</p>
             <div className={s.actions}>
               <button className={s.orange} onClick={() => {
                 document.getElementById('pricing')?.scrollIntoView()
                 input.current?.click()
               }}><Upload size={19}/> Upload 3D file</button>
-              <a href="/studio"><Layers3 size={17}/> Design with AI</a>
+              <a href="/studio"><Layers3 size={17}/> Design a part</a>
             </div>
             <p className={s.formats}><LockKeyhole size={14}/> STL, OBJ, STEP <span/> Up to 100 MB</p>
           </div>

@@ -10,7 +10,7 @@ npm run build
 npm start
 ```
 
-The additive SQL must precede the server rollout, including quote publication. It creates four private tables. Keep slice_private outside PostgREST exposed schemas. Use a trusted server database role. Retain tables on rollback. Reconcile open payments before routing to the previous server. The existing static Cloudflare build redirects authenticated pages to PORTAL_ORIGIN. Test the full Next app on one origin for V2. Configure a separate staging portal before testing any static redirect. A static preview alone cannot run the studio or API.
+The additive SQL must precede the server rollout, including quote publication. It creates four private tables. Keep slice_private outside PostgREST exposed schemas. Use a trusted server database role. Retain tables on rollback. Reconcile open payments before routing to the previous server. The Cloudflare build serves a browser-only guest editor at /studio. The client portal hosts the authenticated /studio on PORTAL_ORIGIN. An explicit new tab transfers validated settings from the approved site origin to the configured portal. No reference photo or AI prompt is sent during this transfer. The Vercel production build applies the additive schema after Next builds successfully and fails the release on database errors. Test the full Next app on one origin for V2. Configure a separate staging portal before testing any static redirect. A static preview alone cannot run the studio or API.
 
 ## Access and file boundaries
 

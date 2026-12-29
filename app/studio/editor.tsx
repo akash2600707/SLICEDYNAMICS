@@ -12,6 +12,7 @@ import {
   Save,
   Sparkles,
 } from 'lucide-react'
+import TransferDesign from './transfer'
 import Brand from '../brand'
 import {
   blueprint,
@@ -86,7 +87,7 @@ async function readPhoto(f: File) {
   return { image, pixels, ratio }
 }
 
-export default function Editor() {
+export default function Editor({ guest = false }: { guest?: boolean }) {
   const [tab, focus] = useState(1)
   const [account, load] = useState<Account>()
   const [id, identify] = useState<string | null>(null)
@@ -135,6 +136,46 @@ export default function Editor() {
     }
   }
   useEffect(() => {
+    if (guest) return
+    const opener = window.opener
+    let received = false
+    function receive(e: MessageEvent) {
+      if (
+        !opener ||
+        e.source !== opener ||
+        e.data?.type !== 'studio:draft' ||
+        ![
+          'https://a.slicedynamics.com',
+          'https://slicedynamics.com',
+          'https://www.slicedynamics.com',
+          location.origin,
+        ].includes(e.origin)
+      )
+        return
+      const d = e.data.draft
+      const parsed = blueprint.safeParse(d?.spec)
+      if (
+        !parsed.success ||
+        !Number.isInteger(d.quantity) ||
+        d.quantity < 1 ||
+        d.quantity > 1000 ||
+        !['India shipping', 'Local pickup'].includes(d.delivery) ||
+        typeof d.notes !== 'string' ||
+        d.notes.length > 1000
+      )
+        return
+      received = true
+      window.removeEventListener('message', receive)
+      set(parsed.data)
+      count(d.quantity)
+      write(d.notes)
+      ship(d.delivery)
+      identify(null)
+      confirm(false)
+      say('Design restored. Check the dimensions, then save a version.')
+      opener.postMessage('studio:received', e.origin)
+    }
+    if (opener) window.addEventListener('message', receive)
     void run(async () => {
       const params = new URLSearchParams(location.search)
       const payment = params.get('payment')
@@ -149,12 +190,14 @@ export default function Editor() {
       const a: Account = await api('studio')
       load(a)
       const v = a.history.find((h) => h.id === params.get('version')) || a.history[0]
-      if (v) {
+      if (v && !received) {
         identify(v.id)
         set(v.spec)
       }
     })
-  }, [])
+    opener?.postMessage('studio:ready', '*')
+    return () => window.removeEventListener('message', receive)
+  }, [guest])
   async function ask() {
     const { pixels, ...current } = spec
     const analysis =
@@ -218,7 +261,9 @@ export default function Editor() {
         <a href="/dashboard">
           My orders <ArrowUpRight className="inline" size={15} />
         </a>
-        <span className={s.credit}>{account ? account.credits.total + ' credits' : 'Connecting…'}</span>
+        <span className={s.credit}>
+          {guest ? 'Guest preview' : account ? account.credits.total + ' credits' : 'Connecting…'}
+        </span>
       </header>
       <nav>
         {tabs.map((name, i) => (
@@ -236,40 +281,53 @@ export default function Editor() {
         <section data-visible={tab === 0}>
           <h2>
             <Sparkles />
-            Design assistant
+            {guest ? 'Design tools' : 'Design assistant'}
           </h2>
-          <small>
-            {account?.claude ? 'Claude · 1 credit per response' : 'Claude offline · manual CAD available'}
-          </small>
-          <p>
-            Describe the fit, intended use and dimensions. Review the proposed measurements before applying
-            them.
-          </p>
-          {messages.map((m, i) => (
-            <p key={i} className={i % 2 ? s.reply : s.question}>
-              {m}
-            </p>
-          ))}
-          {proposal && (
-            <button
-              className={s.primary}
-              onClick={() => {
-                edit(proposal)
-                offer(undefined)
-                focus(1)
-              }}
-            >
-              Apply {proposal.shape} · {dimensions(proposal).join(' × ')} mm
-            </button>
+          {guest ? (
+            <>
+              <p>
+                Choose a shape in Settings, adjust its dimensions and rotate the preview. Your changes stay in
+                this tab.
+              </p>
+              <button onClick={() => focus(2)}>Edit dimensions</button>
+              <p>Turn an image into a raised surface. Dark areas stand higher than light areas.</p>
+            </>
+          ) : (
+            <>
+              <small>
+                {account?.claude ? 'Claude · 1 credit per response' : 'Claude offline · manual CAD available'}
+              </small>
+              <p>
+                Describe the fit, intended use and dimensions. Review the proposed measurements before
+                applying them.
+              </p>
+              {messages.map((m, i) => (
+                <p key={i} className={i % 2 ? s.reply : s.question}>
+                  {m}
+                </p>
+              ))}
+              {proposal && (
+                <button
+                  className={s.primary}
+                  onClick={() => {
+                    edit(proposal)
+                    offer(undefined)
+                    focus(1)
+                  }}
+                >
+                  Apply {proposal.shape} · {dimensions(proposal).join(' × ')} mm
+                </button>
+              )}
+              <textarea
+                aria-label="Design request"
+                maxLength={1200}
+                value={prompt}
+                onChange={(e) => type(e.target.value)}
+                rows={4}
+                placeholder="A PETG mounting plate, 100 × 60 × 5 mm, with four 5 mm holes…"
+              />
+            </>
           )}
-          <textarea
-            aria-label="Design request"
-            maxLength={1200}
-            value={prompt}
-            onChange={(e) => type(e.target.value)}
-            rows={4}
-            placeholder="A PETG mounting plate, 100 × 60 × 5 mm, with four 5 mm holes…"
-          />
           <label className={s.upload}>
             <ImagePlus size={17} /> Add photo or sketch
             <input
@@ -304,23 +362,27 @@ export default function Editor() {
               <button onClick={() => attach(undefined)}>Remove reference</button>
             </>
           )}
-          <button
-            className={s.primary}
-            disabled={!account?.claude || prompt.trim().length < 3}
-            onClick={() => run(ask)}
-          >
-            Ask Claude <ArrowUpRight />
-          </button>
-          <small>
-            Asking shares your text, recent chat, dimensions and attached reference with Anthropic. Only
-            upload images you can share.
-          </small>
-          {!!account?.pack && (
-            <button onClick={() => run(() => buy(null))}>
-              Buy 10 credits · {formatCurrency(account.pack / 100)}
-            </button>
+          {!guest && (
+            <>
+              <button
+                className={s.primary}
+                disabled={!account?.claude || prompt.trim().length < 3}
+                onClick={() => run(ask)}
+              >
+                Ask Claude <ArrowUpRight />
+              </button>
+              <small>
+                Asking shares your text, recent chat, dimensions and attached reference with Anthropic. Only
+                upload images you can share.
+              </small>
+              {!!account?.pack && (
+                <button onClick={() => run(() => buy(null))}>
+                  Buy 10 credits · {formatCurrency(account.pack / 100)}
+                </button>
+              )}
+            </>
           )}
-          <a href="/new-order">
+          <a href={guest ? '/#pricing' : '/new-order'}>
             Inspect an existing model <ArrowUpRight size={15} />
           </a>
         </section>
@@ -367,19 +429,21 @@ export default function Editor() {
                   'Within nominal build bounds. Fit, strength and supports need engineering review.'}
               </p>
               <small>Reduced detail preview · approximate volume · FDM</small>
-              <button
-                disabled={!account?.claude}
-                onClick={() => {
-                  focus(0)
-                  type(
-                    'Evaluate this ' +
-                      solid.shape +
-                      ' for printability, orientation, material choice and cost. Intended use: ',
-                  )
-                }}
-              >
-                Evaluate with Claude
-              </button>
+              {!guest && (
+                <button
+                  disabled={!account?.claude}
+                  onClick={() => {
+                    focus(0)
+                    type(
+                      'Evaluate this ' +
+                        solid.shape +
+                        ' for printability, orientation, material choice and cost. Intended use: ',
+                    )
+                  }}
+                >
+                  Evaluate with Claude
+                </button>
+              )}
             </>
           ) : (
             <p role="alert">{validated.error?.issues[0].message}</p>
@@ -387,19 +451,23 @@ export default function Editor() {
           <button className={s.mobile} onClick={() => focus(2)}>
             Adjust dimensions & request a print →
           </button>
-          <h2>
-            <Layers />
-            Version history
-          </h2>
-          <div className={s.versions}>
-            {account?.history.map((v, i) => (
-              <button key={v.id} aria-pressed={id === v.id} onClick={() => open(v)}>
-                V{account.history.length - i} · {v.spec.shape} · {dimensions(v.spec).join('×')}{' '}
-                {v.unlocked ? '✓' : ''}
-              </button>
-            ))}
-          </div>
-          {!account?.history.length && <small>Save your first design to return to it later.</small>}
+          {!guest && (
+            <>
+              <h2>
+                <Layers />
+                Version history
+              </h2>
+              <div className={s.versions}>
+                {account?.history.map((v, i) => (
+                  <button key={v.id} aria-pressed={id === v.id} onClick={() => open(v)}>
+                    V{account.history.length - i} · {v.spec.shape} · {dimensions(v.spec).join('×')}{' '}
+                    {v.unlocked ? '✓' : ''}
+                  </button>
+                ))}
+              </div>
+              {!account?.history.length && <small>Save your first design to return to it later.</small>}
+            </>
+          )}
         </section>
         <section data-visible={tab === 2}>
           <h2>
@@ -464,24 +532,32 @@ export default function Editor() {
             </select>
           </label>
           {!validated.success && <p role="alert">{validated.error.issues[0].message}</p>}
-          <button className={s.primary} disabled={!account || !solid || !changed} onClick={() => run(save)}>
-            <Save size={16} />
-            {!changed && id ? 'Saved' : 'Save version'}
-          </button>
-          {current &&
-            !changed &&
-            (current.unlocked ? (
-              <a href={'/api/studio?download=' + id}>
-                <Download size={15} /> Download OBJ
-              </a>
-            ) : (
-              !!account?.price && (
-                <button onClick={() => run(() => buy(id))}>
-                  Buy OBJ · {formatCurrency(account.price / 100)}
-                </button>
-              )
-            ))}
-          <small>Production OBJ included with a paid print of the saved version.</small>
+          {!guest && (
+            <>
+              <button
+                className={s.primary}
+                disabled={!account || !solid || !changed}
+                onClick={() => run(save)}
+              >
+                <Save size={16} />
+                {!changed && id ? 'Saved' : 'Save version'}
+              </button>
+              {current &&
+                !changed &&
+                (current.unlocked ? (
+                  <a href={'/api/studio?download=' + id}>
+                    <Download size={15} /> Download OBJ
+                  </a>
+                ) : (
+                  !!account?.price && (
+                    <button onClick={() => run(() => buy(id))}>
+                      Buy OBJ · {formatCurrency(account.price / 100)}
+                    </button>
+                  )
+                ))}
+              <small>Production OBJ included with a paid print of the saved version.</small>
+            </>
+          )}
           <hr />
           <h2>Print request</h2>
           <label>
@@ -512,19 +588,25 @@ export default function Editor() {
           <small>
             Standard finish · 20% infill · orange. Shipping and support costs confirmed after review.
           </small>
-          <label className={s.confirm}>
-            <input
-              type="checkbox"
-              disabled={!id || changed || !solid}
-              checked={confirmed}
-              onChange={(e) => confirm(e.target.checked)}
-            />{' '}
-            I confirm the saved dimensions and agree to share this version with staff.
-          </label>
-          <button disabled={!confirmed || !id || changed || !price} onClick={() => run(order)}>
-            Request engineering review →
-          </button>
-          <small>One open request per version. Reopening it keeps the original settings.</small>
+          {guest ? (
+            <TransferDesign draft={solid && price ? { spec: solid, quantity, notes, delivery } : null} />
+          ) : (
+            <>
+              <label className={s.confirm}>
+                <input
+                  type="checkbox"
+                  disabled={!id || changed || !solid}
+                  checked={confirmed}
+                  onChange={(e) => confirm(e.target.checked)}
+                />{' '}
+                I confirm the saved dimensions and agree to share this version with staff.
+              </label>
+              <button disabled={!confirmed || !id || changed || !price} onClick={() => run(order)}>
+                Request engineering review →
+              </button>
+              <small>One open request per version. Reopening it keeps the original settings.</small>
+            </>
+          )}
         </section>
       </fieldset>
     </main>

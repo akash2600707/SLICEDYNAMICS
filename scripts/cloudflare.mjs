@@ -16,7 +16,10 @@ for(const file of ['cad','impeller.webp',...Array.from({length:4},(_,i)=>'part-'
 }
 cpSync('app/icon.svg',join(dir,'icon.svg'))
 writeFileSync(join(dir,'index.html'),html)
+const studio = readFileSync('.next/server/app/guest.html','utf8')
+if(!studio.includes('Guest preview')||!studio.includes('Mounting plate')) throw Error('Missing guest editor')
+writeFileSync(join(dir,'studio.html'),studio)
 cpSync('.next/server/pages/404.html',join(dir,'404.html'))
-writeFileSync(join(dir,'_redirects'),['studio','login','admin','dashboard','register','new-order'].map(route =>
+writeFileSync(join(dir,'_redirects'),['login','admin','dashboard','register','new-order'].map(route =>
   '/'+route+' '+origin.origin+'/'+route+' 302').join('\n')+'\n')
 writeFileSync(join(dir,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n')

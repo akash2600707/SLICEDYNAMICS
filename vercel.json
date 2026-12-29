@@ -1,6 +1,6 @@
 {
   "framework": "nextjs",
   "outputDirectory": ".next",
-  "buildCommand": "next build",
+  "buildCommand": "next build && node scripts/prepare-studio.mjs",
   "installCommand": "npm install --legacy-peer-deps"
 }
