@@ -18,9 +18,11 @@ export function isFilamentProductionTarget(requestUrl: string, databaseUrl?: str
     if (!['postgres:', 'postgresql:'].includes(db.protocol) || db.hash ||
         !db.username || !db.password || db.pathname !== '/postgres' ||
         (db.port && !['5432', '6543'].includes(db.port))) return false
-    for (const key of db.searchParams.keys()) {
-      if (!SAFE_QUERY_KEYS.has(key) || db.searchParams.getAll(key).length !== 1) return false
-    }
+    let validQuery = true
+    db.searchParams.forEach((_value, key) => {
+      if (!SAFE_QUERY_KEYS.has(key) || db.searchParams.getAll(key).length !== 1) validQuery = false
+    })
+    if (!validQuery) return false
     const host = db.hostname.toLowerCase()
     const user = decodeURIComponent(db.username)
     if (host === `db.${EXPECTED_PROJECT}.supabase.co`) return true
