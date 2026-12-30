@@ -1,0 +1,32 @@
+// This check gates only the filament pilot. It never logs or returns the DB URL.
+// Supabase direct and shared pooler URL formats:
+// https://supabase.com/docs/guides/database/connecting-to-postgres
+const EXPECTED_PROJECT = 'tjccfrodijlpfjehzvkk'
+const PRODUCTION_ORIGIN = 'https://a.slicedynamics.com'
+const SAFE_QUERY_KEYS = new Set([
+  'sslmode', 'ssl', 'sslaccept', 'sslrootcert', 'sslcert', 'sslkey',
+  'pgbouncer', 'connection_limit', 'connect_timeout', 'pool_timeout',
+  'application_name', 'statement_timeout'
+])
+
+export function isFilamentProductionTarget(requestUrl: string, databaseUrl?: string): boolean {
+  try {
+    if (new URL(requestUrl).origin !== PRODUCTION_ORIGIN || !databaseUrl) return false
+    // Avoid parser differentials and options that could redirect connection settings.
+    if (databaseUrl !== databaseUrl.trim() || /[\u0000-\u0020\u007f\\]/.test(databaseUrl)) return false
+    const db = new URL(databaseUrl)
+    if (!['postgres:', 'postgresql:'].includes(db.protocol) || db.hash ||
+        !db.username || !db.password || db.pathname !== '/postgres' ||
+        (db.port && !['5432', '6543'].includes(db.port))) return false
+    for (const key of db.searchParams.keys()) {
+      if (!SAFE_QUERY_KEYS.has(key) || db.searchParams.getAll(key).length !== 1) return false
+    }
+    const host = db.hostname.toLowerCase()
+    const user = decodeURIComponent(db.username)
+    if (host === `db.${EXPECTED_PROJECT}.supabase.co`) return true
+    if (!/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(host)) return false
+    return user.endsWith(`.${EXPECTED_PROJECT}`) && user.length > EXPECTED_PROJECT.length + 1
+  } catch {
+    return false
+  }
+}
