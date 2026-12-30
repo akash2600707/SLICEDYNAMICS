@@ -2,11 +2,12 @@ import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/portal'
 import { enquirySchema } from '@/lib/filament'
-import { isFilamentProductionTarget } from '@/lib/filament-db-target'
+import { isFilamentProductionTarget, isFilamentAuthTarget } from '@/lib/filament-db-target'
 const headers = {'Cache-Control':'no-store'}
 const reply = (data:unknown,status=200) => Response.json(data,{status,headers})
 export async function GET(req:Request) {
-  if (!isFilamentProductionTarget(req.url, process.env.DATABASE_URL))
+  if (!isFilamentProductionTarget(req.url, process.env.DATABASE_URL) ||
+      !isFilamentAuthTarget(process.env.NEXT_PUBLIC_SUPABASE_URL))
     return reply({error:'Filament intake is not configured.'},503)
   const {data:{user}}=await createClient().auth.getUser()
   if(!user || !isAdmin(user)) return reply({error:'Forbidden'},403)
