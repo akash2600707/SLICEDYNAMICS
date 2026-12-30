@@ -30,3 +30,16 @@ export function isFilamentProductionTarget(requestUrl: string, databaseUrl?: str
     return false
   }
 }
+
+export function isFilamentAuthTarget(supabaseUrl?: string): boolean {
+  // Staff authorization must come from the same Supabase project as enquiry storage.
+  try {
+    if (!supabaseUrl || /[\u0000-\u0020\u007f\\?#]/.test(supabaseUrl)) return false
+    const url = new URL(supabaseUrl)
+    return url.origin === `https://${EXPECTED_PROJECT}.supabase.co` &&
+      !url.username && !url.password && !url.search && !url.hash &&
+      /^\/(?:auth\/v1\/?|rest\/v1\/?)?$/.test(url.pathname)
+  } catch {
+    return false
+  }
+}
