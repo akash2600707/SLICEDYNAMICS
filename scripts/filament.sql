@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS slice_private.filament_enquiries (
 );
 CREATE INDEX IF NOT EXISTS filament_enquiry_email_time ON slice_private.filament_enquiries(contact_email, created DESC);
 CREATE INDEX IF NOT EXISTS filament_enquiry_created ON slice_private.filament_enquiries(created DESC);
-REVOKE ALL ON slice_private.filament_enquiries FROM PUBLIC;
+REVOKE ALL ON TABLE slice_private.filament_enquiries FROM PUBLIC, anon, authenticated;
 ALTER TABLE slice_private.filament_enquiries ENABLE ROW LEVEL SECURITY;
 -- The existing trusted database owner/service role must access this table server-side.
 -- Do not expose slice_private in PostgREST or grant direct browser access.
