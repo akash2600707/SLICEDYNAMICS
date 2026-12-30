@@ -6,6 +6,12 @@
   "alias": {"next/headers":"./worker/headers.ts"},
   "minify": true,
   "keep_vars": true,
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "slicedynamics.com", "custom_domain": true },
+    { "pattern": "a.slicedynamics.com", "custom_domain": true }
+  ],
+  "vars": { "NEXT_PUBLIC_APP_URL": "https://slicedynamics.com" },
   "previews": {
     "vars": { "SLICE_PREVIEW_MODE": "1" }
   },
