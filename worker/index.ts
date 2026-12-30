@@ -36,9 +36,14 @@ const routes = {
   filament,
 }
 export default {
-  async fetch(req: Request, env: { ASSETS: { fetch: (req: Request) => Promise<Response> } }) {
+  async fetch(req: Request, env: { ASSETS: { fetch: (req: Request) => Promise<Response> }; SLICE_PREVIEW_MODE?: string }) {
     const url = new URL(req.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
+    // A preview without an isolated backend must not call production services.
+    if (env.SLICE_PREVIEW_MODE === '1' || url.hostname.endsWith('.a.slicedynamics.com')) {
+      return Response.json({ error: 'Visual preview only; live services are disabled.' },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } })
+    }
     const name = url.pathname.slice(5)
     if (!Object.hasOwn(routes, name)) return new Response(null, { status: 404 })
     const route = routes[name as keyof typeof routes]
