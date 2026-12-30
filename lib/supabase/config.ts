@@ -5,6 +5,9 @@ function clean(value?: string) {
 export class AuthConfigError extends Error {}
 
 export function authConfig() {
+  // Static preview pages must not sign in or register against the live project.
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.a.slicedynamics.com'))
+    throw new AuthConfigError('PREVIEW_DISABLED')
   const base = clean(process.env.NEXT_PUBLIC_SUPABASE_URL)
   const key = clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ||
     clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
