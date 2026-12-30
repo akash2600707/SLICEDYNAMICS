@@ -38,6 +38,9 @@ const routes = {
 export default {
   async fetch(req: Request, env: { ASSETS: { fetch: (req: Request) => Promise<Response> }; SLICE_PREVIEW_MODE?: string }) {
     const url = new URL(req.url)
+    if (url.hostname === "slicedynamics.in") {
+      return Response.redirect("https://slicedynamics.com" + url.pathname + url.search, 301)
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     // A preview without an isolated backend must not call production services.
     if (env.SLICE_PREVIEW_MODE === '1' || url.hostname.endsWith('.a.slicedynamics.com')) {
