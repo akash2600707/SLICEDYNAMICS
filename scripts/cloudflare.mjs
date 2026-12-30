@@ -12,7 +12,7 @@ for(const file of ['cad','impeller.webp',...Array.from({length:4},(_,i)=>'part-'
 }
 cpSync('app/icon.svg',join(dir,'icon.svg'))
 writeFileSync(join(dir,'index.html'),html)
-for(const page of ['studio','login','register','dashboard','new-order','admin']){
+for(const page of ['studio','login','register','dashboard','new-order','admin','filament']){
   cpSync('.next/server/app/'+page+'.html',join(dir,page+'.html'))
 }
 cpSync('.next/server/pages/404.html',join(dir,'404.html'))
