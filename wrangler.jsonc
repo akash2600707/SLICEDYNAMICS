@@ -6,6 +6,9 @@
   "alias": {"next/headers":"./worker/headers.ts"},
   "minify": true,
   "keep_vars": true,
+  "previews": {
+    "vars": { "SLICE_PREVIEW_MODE": "1" }
+  },
   "assets": {
     "directory": "./.cloudflare-public",
     "binding":"ASSETS",
