@@ -9,7 +9,7 @@
   "workers_dev": true,
   "routes": [
     { "pattern": "slicedynamics.com/*", "zone_name": "slicedynamics.com" },
-    { "pattern": "slicedynamics.in", "custom_domain": true },
+    { "pattern": "slicedynamics.in/*", "zone_name": "slicedynamics.in" },
     { "pattern": "a.slicedynamics.com", "custom_domain": true }
   ],
   "vars": { "NEXT_PUBLIC_APP_URL": "https://slicedynamics.com" },
