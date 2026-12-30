@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isFilamentProductionTarget as valid } from '../lib/filament-db-target.ts'
+import { isFilamentProductionTarget as valid, isFilamentAuthTarget as validAuth } from '../lib/filament-db-target.ts'
 
 const app = 'https://a.slicedynamics.com/api/filament'
 const ref = 'tjccfrodijlpfjehzvkk'
@@ -36,3 +36,25 @@ const cases = [
 for (const [name, request, db, expected] of cases) {
   test(name, () => assert.equal(valid(request, db), expected))
 }
+
+const auth = `https://${ref}.supabase.co`
+const authCases = [
+  ['correct project root', auth, true],
+  ['correct project root slash', auth + '/', true],
+  ['correct project auth path', auth + '/auth/v1', true],
+  ['correct project REST path', auth + '/rest/v1/', true],
+  ['other project', 'https://different-project.supabase.co', false],
+  ['lookalike auth host', auth + '.evil.invalid', false],
+  ['incorrect scheme', auth.replace('https:', 'http:'), false],
+  ['incorrect path', auth + '/functions/v1', false],
+  ['query', auth + '?project=wrong', false],
+  ['fragment', auth + '#other', false],
+  ['empty query', auth + '?', false],
+  ['empty fragment', auth + '#', false],
+  ['credentials', auth.replace('https://','https://user:dummy@'), false],
+  ['unexpected port', auth + ':8443', false],
+  ['malformed auth URL', 'not a URL', false],
+  ['missing auth URL', undefined, false]
+]
+for (const [name, url, expected] of authCases)
+  test('Auth: ' + name, () => assert.equal(validAuth(url), expected))
